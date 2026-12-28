@@ -3,7 +3,7 @@ import {crowd} from './citizens.js'
 
 const {sin,cos,PI,hypot,abs,max}=Math,tau=PI*2
 const smooth=T.MathUtils.smoothstep
-export const valleyView={x:0,z:-5,focus:25,yaw:-.22,tilt:1.19,zoom:1.73}
+export const valleyView={x:0,z:-9,focus:27,yaw:-.24,tilt:1.14,zoom:1.49}
 export const rivendellViews={
  house:{label:'Last Homely House',x:-10,z:-19,focus:35,zoom:4.92,yaw:.39,tilt:1.39},
  council:{label:'Council of Elrond',x:26,z:1,focus:23.1,zoom:14.1,yaw:.55,tilt:1.17},
@@ -19,13 +19,22 @@ function level(x,z){
  const shelf=24*smooth(lip-z,-2,2)
  const side=16+2*cos(.18*x)+1.2*sin(.24*z)
  const ledges=side*smooth(bank,11+ripple,20+ripple)*(1-smooth(z,27,42))
- const wall=max(abs(x)-53,-z-49, z-104)+5*sin(x*.17+z*.13)+3*cos(z*.11-x*.25)
- const mountains=smooth(wall,0,20)*(40+19*cos(.088*x-.14*z)+2*ripple)+smooth(wall,19,66)*(51+19*cos(.15*x+.1*z)+4*ripple)
+ // Separate north, east and west ridges. The western spur falls away
+ // before the river turns south, leaving the valley mouth open.
+ const spur=x<0?-x-71-14*sin(z*.049):x-79+11*sin(z*.048)
+ const wall=max(spur,-z-57+7*sin(x*.057))+3*ripple
+ const east=smooth(x-76+9*sin(z*.048)+ripple,0,42)*(87+15*cos(z*.077)+5*ripple)
+ const north=smooth(-z+6*sin(x*.064)+ripple,54,94)*(57+14*cos(x*.105)+3*ripple)
+   *(1-smooth(abs(x+6+z*.22),53,165))*(1-smooth(-z,106,210))
+ const west=smooth(-x-10*sin(z*.048)+ripple,69,101)*(41+15*sin(.102*z)+3*ripple)
+   *(1-smooth(z,0,77))*(1-smooth(-x,110,184))*(1-smooth(-z,55,145))
+ const mountains=max(east,north,west)+.16*Math.min(east,north)
  const hills=smooth(bank,8,31)*(3+2*ripple+5*sin(x*.12-z*.17))*smooth(z,22,55)
  const bluff=23.2*smooth(10+cos(.73*x)-hypot(x-5,z+14),0,3)
  const supports=17*smooth(13-hypot(x-26,z),0,5)
+ const gardens=19*smooth(abs(x),36,46)*(1-smooth(abs(x),68,81))*(1-smooth(z,12,23))
  const shoulder=12.8*smooth(5-abs(abs(x)-25),0,2)*(1-smooth(z,22,25))
- return -1.5+max(shoulder,bluff,supports,shelf,ledges)+mountains+hills+smooth(bank,6,13)*2.1+ripple*(.75+smooth(wall,1,39)*2)
+ return -1.5+max(gardens,shoulder,bluff,supports,shelf,ledges)+mountains+hills+smooth(bank,6,13)*2.1+ripple*(.75+smooth(wall,1,39)*2)
 }
 const cache=new Map()
 function load(file){
@@ -147,8 +156,8 @@ export function rivendell(){
  cascade(5,-5.7,26,6.8)
  cascade(2,-5.5,26,1.6)
  for(const x of [-36,13,39,-6]){
-  const h=level(x,-72)
-  cascade(x,-72,h-.45,3.5,22,26)
+  const h=level(x,-86)
+  cascade(x,-86,h-.45,3.5,22,36)
  }
  // Aerated plunge pool, fine droplets and two shallow limestone ledges.
  for(let i=0;i<580;i++){
@@ -341,6 +350,25 @@ export function rivendell(){
  gallery(8.73,27,-22,14.6,4.4,4)
  put('roof',8.73,31.7,-24,15,.36,5,0xffffff,0,.2)
  railing(v(2,27,-21.98),v(15.5,27,-21.98))
+ // Homes, guest houses and open walks follow the two contours on each bank.
+ const courts=[
+  [-54,-34,27,13,16,6.1],[-54,-17,27,14,15,5.3],[-55,-2,22,15,14,5.1],
+  [-48,10,21,14,11,4.6],[52,-35,27,16,15,6.2],[58,-20,27,15,15,5.1],
+  [51,-6,22,17,13,5.4],[54,8,21,14,13,4.4],[43,10,21,9,10,4.8]
+ ]
+ for(const [i,[x,z,y,w,d,h]] of courts.entries()){
+  terrace(x,z,y,w,d)
+  hall(x,y,z-1.6,w*.61,d*.53,h,i%2?2:3)
+  const front=z+d/2
+  railing(v(x-w/2,y,front),v(x+w/2,y,front))
+  people.add(1+i%4,x+1.6,front-.61,i*.62,y,1.04)
+  if(i%3===0)turret(x+Math.sign(x)*(w*.5-1),y,z-3,1.83,6.8)
+ }
+ for(const s of [-1,1]){
+  gallery(s*42.5,21,2.1,10.5,4,3)
+  put('stone',s*42.5,20,1,11,2,4,cream)
+  put('roof',s*42.5,25.25,1,11.3,.32,4,0xffffff,0,.24)
+ }
  // The river crossing curves in both elevation and section.
  const bridgeY=x=>18.6-3*(x/24)**2
  const vault=x=>16.65-12*(1-Math.sqrt(max(0,1-(x/23)**2)))
@@ -454,7 +482,7 @@ export function rivendell(){
  for(let i=0;i<1290;i++){
   const x=rand()*254-127,z=rand()*198-100
   const y=level(x,z)
-  if(hypot(x,z)>137||y>77||y<.8||abs(x)<45&&z<28&&z>-40||abs(x)<26&&z>27)continue
+  if(hypot(x,z)>137||y>77||y<.8||abs(x)<68&&z<21&&z>-46||abs(x)<26&&z>27)continue
   if(i%4===0)tree(x,y-.8,z,4+rand()*12,.34,autumn[i%5])
   else{
    const h=4+rand()*17

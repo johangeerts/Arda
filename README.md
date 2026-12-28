@@ -1,6 +1,8 @@
 # Atlas van Arda
 
-[Open de interactieve atlas](https://johangeerts.github.io/Arda/) · [Hobbiton](https://johangeerts.github.io/Arda/#Hobbiton/zoom) · [Rivendell](https://johangeerts.github.io/Arda/#Rivendell/zoom) · [Minas Tirith](https://johangeerts.github.io/Arda/#Minas-Tirith/zoom)
+**[Download Arda.html via GitHub](https://github.com/johangeerts/Arda/releases/latest/download/Arda.html)**
+
+Open het gedownloade bestand in een recente desktopbrowser. De kaart, modellen en beelden zitten in het bestand. De 3D-weergave gebruikt WebGL 2. Als de browser geen WebGL 2 ondersteunt, opent de atlas in 2D met plaatsbeelden.
 
 Verken de wereld van Tolkien in vier tijdvakken. Zoom met het muiswiel of met twee vingers. Kies een kijkpunt in een van de drie gedetailleerde steden. Met **Filmbeeld** open je een afzonderlijke sfeerimpressie met diepte. Met **Vrij draaien** keer je terug naar het 3D-model.
 
@@ -18,7 +20,11 @@ Open [localhost op poort 8000](http://127.0.0.1:8000/) in een browser met WebGL 
 
 ## Bijwerken
 
-GitHub Pages gebruikt de hoofdmap van de branch `main`. Na een push naar die branch publiceert GitHub de wijzigingen. Gebruik relatieve paden zodat afbeeldingen en modules ook onder `/Arda/` bereikbaar zijn.
+Voor online toegang kun je bij [Settings → Pages](https://github.com/johangeerts/Arda/settings/pages) eenmalig **Deploy from a branch → main → / (root) → Save** kiezen. Zodra Pages actief is, publiceert GitHub elke push naar `main` op de [online atlas](https://johangeerts.github.io/Arda/).
+
+Een nieuwe downloadversie maak je met Python 3.9 of nieuwer door `python3 scripts/offline.py` uit te voeren. Voeg de resulterende `Arda.html` toe aan een nieuwe GitHub Release. Deze download wordt afzonderlijk bijgewerkt.
+
+Gebruik relatieve paden zodat afbeeldingen en modules ook onder `/Arda/` bereikbaar zijn.
 
 - `index.html` en `atlas.js` bevatten de bediening, navigatie en tijdvakken.
 - `gazetteer.js` bevat de geografische namen en gebeurtenissen.

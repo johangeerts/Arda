@@ -7,7 +7,7 @@ export class MapCity {
   this.id=id
   this.world=world
   this.site=site
-  this.scale=.23
+  this.scale=id===2?.30:.23
   this.eye=new T.PerspectiveCamera()
   this.amount={value:0}
  }
@@ -41,11 +41,26 @@ export class MapCity {
    if(object.userData.townLandscape){
     const geometry=object.geometry
     const points=geometry.attributes.position
+    const valley=this.id===2
+    const cover=valley?new Float32Array(points.count):null
     for(let i=0;i<points.count;i++){
      const u=points.getX(i),v=points.getZ(i)
-     const border=T.MathUtils.smoothstep(Math.hypot(u,v),158,231)
+     // Follow the foothills instead of cutting a circular island in the map.
+     const edge=valley?Math.max(-u+14*Math.sin(.06*v),u-22+13*Math.cos(.045*v),
+       -v+15*Math.sin(.054*u),v-10+16*Math.sin(.062*u)):Math.hypot(u,v)
+     const border=valley?T.MathUtils.smoothstep(edge,142,214):T.MathUtils.smoothstep(edge,158,231)
+     if(valley)cover[i]=1-T.MathUtils.smoothstep(edge,125,206)
      const under=(height(x+u*scale,z+v*scale)-origin)/scale-.64
      points.setY(i,T.MathUtils.lerp(points.getY(i),under,border))
+    }
+    if(valley){
+     geometry.setAttribute('coverage',new T.BufferAttribute(cover,1))
+     object.material.onBeforeCompile=shader=>{
+      shader.vertexShader='attribute float coverage; varying float terrainCover;\n'+shader.vertexShader.replace(
+       '#include <begin_vertex>', '#include <begin_vertex>\nterrainCover=coverage;')
+      shader.fragmentShader='varying float terrainCover;\n'+shader.fragmentShader.replace(
+       '#include <alphatest_fragment>', '#include <alphatest_fragment>\nif(fract(dot(floor(gl_FragCoord.xy),vec2(.7548777,.5698403)))>terrainCover) discard;')
+     }
     }
     points.needsUpdate=true
     geometry.computeVertexNormals()

@@ -12,7 +12,10 @@ export function ground(scene,refresh){
  shader.uniforms.shire=lower.shire
  shader.uniforms.valley=lower.valley
  shader.vertexShader='uniform float lower,shire,valley;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
-  transformed.y-=valley*28.*(1.-smoothstep(27.,48.,distance(position.xz,vec2(67.,-271.))));
+  vec2 r=position.xz-vec2(67.,-271.);
+  float gulley=abs(r.x-1.8*sin(r.y*.207-1.));
+  float floorMask=max(gulley,abs(r.y-17.)*.46);
+  transformed.y-=valley*8.*(1.-smoothstep(11.,16.,floorMask));
   transformed.y-=shire*16.*(1.-smoothstep(27.,48.,distance(position.xz,vec2(-76.,-245.))));
   transformed.y-=lower*22.*(1.-smoothstep(27.,48.,distance(position.xz,vec2(143.,-74.))));
  `)
