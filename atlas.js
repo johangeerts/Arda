@@ -1,3 +1,4 @@
+import {breeViews,breeView} from './bree.js'
 import {sites,eras,labelsOf} from './places.js'
 import {rivendellViews,valleyView} from './rivendell.js'
 import {shireViews,orbitFloor} from './hobbiton.js'
@@ -60,7 +61,7 @@ function updateCamera(){
   const behind=T.MathUtils.smoothstep(-Math.cos(yaw),.13,.97)
   const pitch=modelID===8?T.MathUtils.lerp(tilt,Math.min(tilt,.335),behind*T.MathUtils.smoothstep(d,18,98)):tilt
   lens.position.set(x+d*Math.sin(pitch)*Math.sin(yaw),focus+d*Math.cos(pitch),z+d*Math.sin(pitch)*Math.cos(yaw))
-  if((modelID===2||modelID===8)&&d<340){
+  if((modelID===1||modelID===2||modelID===8)&&d<340){
    const p=lens.position
    p.y=Math.max(p.y,active.level(p.x,p.z)+.68+1.32*T.MathUtils.smoothstep(d,16,70))
   }
@@ -144,13 +145,14 @@ function show(item,move=false){
 const inMapMinas = new MapCity(world,sites[8])
 const inMapShire = new MapCity(world,sites[0],0)
 const inMapRivendell = new MapCity(world,sites[2],2)
-const scenery=[inMapMinas,inMapShire,inMapRivendell]
+const inMapBree = new MapCity(world,sites[1],1)
+const scenery=[inMapMinas,inMapShire,inMapRivendell,inMapBree]
 const sceneFor=id=>scenery.find(site=>site.id===id)
 const embedded=id=>!!sceneFor(id)
 let active=inMapMinas
-const stops=()=>active.id===2?rivendellViews:active.id===0?shireViews:minasViews
-const overview=()=>active.id===2?valleyView:active.id===0?{z:2,focus:8.6,yaw:-.29,tilt:1.05+.055*T.MathUtils.smoothstep(innerWidth/innerHeight,.55,1)}:{z:10,focus:37,yaw:-.48,tilt:1.396}
-const selectScene=id=>{active=sceneFor(id);inner=id===2?valleyView.zoom:id===0?1.31:.95}
+const stops=()=>active.id===1?breeViews:active.id===2?rivendellViews:active.id===0?shireViews:minasViews
+const overview=()=>active.id===1?breeView:active.id===2?valleyView:active.id===0?{z:2,focus:8.6,yaw:-.29,tilt:1.05+.055*T.MathUtils.smoothstep(innerWidth/innerHeight,.55,1)}:{z:10,focus:37,yaw:-.48,tilt:1.396}
+const selectScene=id=>{active=sceneFor(id);inner=id===1?breeView.zoom:id===2?valleyView.zoom:id===0?1.31:.95}
 const towns=sites.map(([name,x,y,s,type,note],id)=>({
  id,name,x,y,s,type,note,layer:0,eras:id===29?'0':id===28?'012':id===10||id===11||id===12||id===20?'12':id===17?'012':eras.map((e,i)=>e[3].includes(id)?i:'').join(''),
  width:[29,25,32,28,30,24,24,23,32,32,30,26,32,37,29,30,26,27,29,29,27,33,40,30,33,35,26,31,39,19][id]
@@ -162,7 +164,9 @@ const details=towns.flatMap((town,j)=>localPoints[j].split('|').map(point=>{
  const item={name,x:town.x+(u-.5)*town.width,y:town.y+(v-.5)*town.width*2/3,
  h:height(town.x,town.y)+town.width*.026,eras:town.eras,layer:0,s:'landmark',parent:town,
  type:town.name,note:town.note}
- item.action=()=>{closePanel();if(j===2){
+ item.action=()=>{closePanel();if(j===1){
+   enter(1);visitStop(Object.keys(breeViews).find(key=>breeViews[key].label===name));return
+  }if(j===2){
    enter(2);visitStop(name==='Last Homely House'?'house':name==='Council Terrace'?'council':'falls');return
   }if(j===0){
    enter(0);visitStop(name==='Bag End'?'bagend':name==='The Mill'?'mill':'bridge');return
@@ -205,7 +209,7 @@ function lightModel() {
 function applySky() {
  const scene = model.scene
  scene.environment = skyTexture
- scene.environmentIntensity = modelID===8?.35:[3,15,23].includes(modelID) ? .21 : .54
+ scene.environmentIntensity = modelID===1?.37:modelID===8?.35:[3,15,23].includes(modelID) ? .21 : .54
  scene.background = skyTexture
  scene.backgroundIntensity = .68
  scene.backgroundBlurriness = .034
@@ -229,13 +233,14 @@ function syncCinema() {
  }
 }
 function openFilm(id) {
+ if(modelID===1)id='overview'
  travel=null;flight=null;inertia=0
  currentView=id
  cinematic=true
  syncCinema()
  filmStatus.textContent='Filmbeeld laden…'
  filmStatus.hidden=false
- film.show(modelID===2?'rivendell/'+id:modelID===0?'hobbiton/'+(id==='bridge'?'mill':id):id).then(ready=>{
+ film.show(modelID===1?'bree/overview':modelID===2?'rivendell/'+id:modelID===0?'hobbiton/'+(id==='bridge'?'mill':id):id).then(ready=>{
   if(ready&&cinematic)filmStatus.hidden=true
  }).catch(()=>{
   if(!cinematic||currentView!==id||!city)return
@@ -267,7 +272,7 @@ function visitStop(id, immediate=false){
  const stop=stops()[id]
  currentView=id
  syncCinema()
- const scale=stop.zoom*(id==='row' ? Math.min(1,Math.max(1,innerWidth/innerHeight)*.68) : Math.max(1,innerHeight/innerWidth))
+ const scale=stop.zoom*(modelID===1?Math.max(1,innerHeight/innerWidth*.76):id==='row' ? Math.min(1,Math.max(1,innerWidth/innerHeight)*.68) : Math.max(1,innerHeight/innerWidth))
  if(immediate){
   flight=null
   ;({x,z,focus,yaw,tilt}=stop)
@@ -279,20 +284,24 @@ function visitStop(id, immediate=false){
  flight.to[3]=yaw+Math.atan2(Math.sin(stop.yaw-yaw),Math.cos(stop.yaw-yaw))
  flight.to[4]=stop.tilt
  if(embedded(modelID)&&Math.hypot(x-stop.x,z-stop.z)>(modelID===0?12:30)){
-  flight.arc=modelID===0?17:64
+  flight.arc=modelID===1?27:modelID===0?17:64
   flight.ms=flight.ms===1?1:1550
  }
 }
 function fillStops(){
  cityStops.replaceChildren()
  cityStops.setAttribute('aria-label','Kijkpunten in '+sites[active.id][0])
- overviewButton.textContent=active.id===2?'Heel Rivendell':active.id===0?'Heel Hobbiton':'Hele stad'
+ overviewButton.textContent=active.id===1?'Heel Bree':active.id===2?'Heel Rivendell':active.id===0?'Heel Hobbiton':'Hele stad'
  cityStops.append(overviewButton)
  for(const [id,stop] of Object.entries(stops())){
  const button=document.createElement('button')
  button.textContent=stop.label
  button.dataset.view=id
- button.onclick=()=>{currentView=id;if(cinematic)openFilm(id);else visitStop(id)}
+ button.onclick=()=>{
+   if(cinematic&&modelID===1)closeFilm()
+   if(cinematic)openFilm(id)
+   else visitStop(id)
+  }
  cityStops.append(button)
  }
 }
@@ -327,10 +336,14 @@ function journey(id=8){
  closePanel();inertia=0;updateCamera()
  if(!active.group){
   // Fetch high-detail surfaces during the aerial approach.
-  for(const name of id===2?['atlas','elves']:id===0?['doors','shire','people','facades']:['cliff','meadow','fronts','wallart','citizens','gateart']){
+  const files=id===1?['hobbiton/doors','hobbiton/shire','hobbiton/facades','hobbiton/people','minas-cinema/meadow','minas-cinema/citizens','rivendell/atlas','oak']
+   :id===2?['rivendell/atlas','rivendell/elves']
+   :id===0?['doors','shire','people','facades'].map(name=>'hobbiton/'+name)
+   :['cliff','meadow','fronts','wallart','citizens','gateart'].map(name=>'minas-cinema/'+name)
+  for(const name of files){
    const link=document.createElement('link')
    link.rel='preload';link.as='image';link.crossOrigin='anonymous'
-   link.href=(id===2?'rivendell/':id===0?'hobbiton/':'minas-cinema/')+name+'.webp'
+   link.href=name+'.webp'
    document.head?.append(link)
   }
   lightModel()
@@ -398,11 +411,15 @@ function enter(id,continuous=false){
  guide.innerHTML=icon('arrow-left')+sites[id][0]+' · Atlas';guide.onclick=leave
  landmarks[id].split('|').forEach((name,i)=>{
  const [a,h,b]=model.points[i]
- marker({name,x:a,y:b,h,s:['crown','landmark','castle'][i],layer:0,action:()=>id===2?visitStop(['house','council','bridge'][i]):id===0?visitStop(['bagend','party','dragon'][i]):id===8&&i!==0?visitStop(i===1?'citadel':'gate'):fly(a,b,4,false,h*.85)})
+ marker({name,x:a,y:b,h,s:['crown','landmark','castle'][i],layer:0,action:()=>id===1?visitStop(Object.keys(breeViews)[i]):id===2?visitStop(['house','council','bridge'][i]):id===0?visitStop(['bagend','party','dragon'][i]):id===8&&i!==0?visitStop(i===1?'citadel':'gate'):fly(a,b,4,false,h*.85)})
  })
  if(id===2){
   const stop=rivendellViews.falls
   marker({name:stop.label,x:stop.x,y:stop.z,h:stop.focus,s:'landmark',layer:0,action:()=>visitStop('falls')})
+ }
+ if(id===1)for(const key of ['south','hill']){
+  const stop=breeViews[key]
+  marker({name:stop.label,x:stop.x,y:stop.z,h:stop.focus,s:key==='hill'?'mountain':'castle',layer:0,action:()=>visitStop(key)})
  }
  if(id===0)for(const id of ['mill','bridge','row']){
   const stop=shireViews[id]
@@ -465,7 +482,7 @@ function render(){
   const level=city&&modelID===site.id?1:site.visibility
   site.update(level)
   const sink=site.id===2?lower.valley:site.id===0?lower.shire:lower
-  sink.value=T.MathUtils.smoothstep(level,.94,1)
+  if(site.id!==1)sink.value=T.MathUtils.smoothstep(level,.94,1)
   detail=Math.max(detail,level)
  }
  if(detail>.65){
@@ -498,7 +515,7 @@ function render(){
  if(i===selected)return -100
  if(city)return 0
  if(i.layer===4&&unit<1.6)return -2
- if(i.id!=null)return [0,2,8,10,9,21,28,13].includes(i.id)?-1:0
+ if(i.id!=null)return [0,1,2,8,10,9,21,28,13].includes(i.id)?-1:0
  return i.layer
  }
  for(const {item:i,el} of ranked){
@@ -684,6 +701,7 @@ function loop(time){
 }
 loop(performance.now())
 if(location.hash==='#Hobbiton/zoom')journey(0)
+else if(location.hash==='#Bree/zoom')journey(1)
 else if(location.hash==='#Rivendell/zoom')journey(2)
 else if(location.hash==='#Minas-Tirith/zoom')journey(8)
 else if(location.hash.startsWith('#3d/')){

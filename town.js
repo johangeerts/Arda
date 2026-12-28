@@ -1,3 +1,4 @@
+import {bree} from './bree.js'
 import {rivendell} from './rivendell.js'
 import {hobbiton} from './hobbiton.js'
 import {foothills} from './mountain.js'
@@ -16,6 +17,7 @@ function leafMaterial(){
 }
 export function town(j,[name,,,symbol,race]){
 if(j===0)return hobbiton()
+if(j===1)return bree()
 if(j===2)return rivendell()
 const scene=new T.Scene(),hob=j===0,elf=race==='Elven',dark=race==='Orks',stone=race==='Dwergen'||j===3,gond=j===21,white=j===8||gond||j===29,water=[11,13,17,25,27,28].includes(j),vol=j===9
 let seed=23+j,rand=()=> (seed=seed*16807%2147483647)/2147483647

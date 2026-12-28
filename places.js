@@ -32,7 +32,7 @@ sites.push(
 ['Vinyamar',202,414,'landmark','Elven','In Turgons verlaten paleis aan de kust van Nevrast vindt Tuor de wapenrusting die voor hem is achtergelaten.','Paleis|Terras|Zeepoort'])
 const eras=[
 ['The Rings of Power','Second Age',[13,14,15,29,16,9],[13,14,15,16,9]],
-['The Hobbit','Third Age · 2941',[0,2,20,12,11,10],[0,2,20,12,11,10,5,4]],
+['The Hobbit','Third Age · 2941',[0,2,20,12,11,10],[0,1,2,20,12,11,10,5,4]],
 ['The Lord of the Rings','Third Age · 3018–3019',[0,1,2,3,4,18,9],[0,1,2,3,4,5,6,7,8,9,17,18,19]]]
 eras.push(['Beleriand','First Age',[27,21,25],[21,22,23,24,25,26,27]])
 

@@ -24,22 +24,8 @@ export function ground(scene,refresh){
   float contour=max(abs(field.y+1.8*sin(field.x*.19)),abs(field.x-2.*sin(.24*field.y)));
   transformed.y-=lower*10.*(1.-smoothstep(21.,39.,contour));
  `)
- shader.fragmentShader=shader.fragmentShader.replace('void main() {',`
- float rand2(vec2 u) {
- vec3 q=fract(u.xyx*vec3(.1031,.1030,.0973));
- q+=dot(q,q.yzx+33.33);
- return fract((q.x+q.y)*q.z);
- }
- float terrainNoise(vec2 u){
- vec2 a=floor(u),f=fract(u);
- f=f*f*(3.-2.*f);
- return mix(mix(rand2(a),rand2(a+vec2(1.,0.)),f.x),mix(rand2(a+vec2(0.,1.)),rand2(a+1.),f.x),f.y);
- }
- void main(){`).replace('#include <map_fragment>',`#include <map_fragment>
- vec2 t=vMapUv*vec2(1536.,1024.);
- float fine=1.-smoothstep(.15,1.,length(fwidth(t)));
- float grain=terrainNoise(t*1.6)*.38+terrainNoise(t*4.3)*.28+terrainNoise(t*12.)*.22+terrainNoise(t*35.)*.12;
- diffuseColor.rgb*=1.+fine*(grain-.5)*1.24;
+ shader.fragmentShader=atlasGrain(shader.fragmentShader).replace('#include <map_fragment>',`#include <map_fragment>
+ diffuseColor.rgb=grainAt(diffuseColor.rgb,vMapUv);
  `)
  }
  const land=new T.Mesh(plane,material);land.position.set(768,0,512);scene.add(land)
@@ -111,4 +97,26 @@ export function shelf(scene,refresh,island=false){
  const mesh=new T.Mesh(new T.PlaneGeometry(island?210:305,island?140:346).rotateX(-Math.PI/2),material)
  mesh.position.set(island?410:495,0,island?450:211);mesh.visible=false;mesh.renderOrder=1;scene.add(mesh)
  return mesh
+}
+
+// Keep the atlas grain continuous across the edges of detailed terrain.
+export function atlasGrain(source){
+ return source.replace('void main() {', `
+ float rand2(vec2 u) {
+ vec3 q=fract(u.xyx*vec3(.1031,.1030,.0973));
+ q+=dot(q,q.yzx+33.33);
+ return fract((q.x+q.y)*q.z);
+ }
+ float terrainNoise(vec2 u){
+ vec2 a=floor(u),f=fract(u);
+ f=f*f*(3.-2.*f);
+ return mix(mix(rand2(a),rand2(a+vec2(1.,0.)),f.x),mix(rand2(a+vec2(0.,1.)),rand2(a+1.),f.x),f.y);
+ }
+ vec3 grainAt(vec3 color,vec2 atlasUV){
+ vec2 t=atlasUV*vec2(1536.,1024.);
+ float fine=1.-smoothstep(.15,1.,length(fwidth(t)));
+ float grain=terrainNoise(t*1.6)*.38+terrainNoise(t*4.3)*.28+terrainNoise(t*12.)*.22+terrainNoise(t*35.)*.12;
+ return color*(1.+fine*(grain-.5)*1.24);
+ }
+ void main(){`)
 }

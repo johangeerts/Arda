@@ -13,10 +13,10 @@ export class MinasFilm {
   this.lookX=0;this.lookY=0;this.centerX=0;this.centerY=0;this.zoom=1
  }
  async prepare(key) {
-  const url=key.includes('/')?key:'minas-cinema/'+key
+  const url=key==='bree/overview'?'a1':key.includes('/')?key:'minas-cinema/'+key
   const [texture,depth]=await Promise.all([
    this.textures.loadAsync(url+'.webp'),
-   fetch(url+'.bin').then(response=>{
+   fetch(url+(url==='a1'?'.webp.bin':'.bin')).then(response=>{
     if(!response.ok)throw Error('Depth unavailable')
     return response.arrayBuffer()
    }).then(data=>new Uint8Array(data)),

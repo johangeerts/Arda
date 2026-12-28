@@ -249,7 +249,7 @@ export const records=catalogue
 // Named points on the individual reliefs in fractions measured from top left.
 export const localPoints=[
 'Bag End@.32,.29|The Mill@.72,.44|Stone Bridge@.56,.60',
-'The Prancing Pony@.53,.39|West-gate@.55,.76|Bree-hill@.7,.18',
+'The Prancing Pony@.50,.485|Market Square@.41,.6125|West-gate@.12,.50|South-gate@.61,.92|Bree-hill@.695,.1775',
 'Last Homely House@.45,.42|Council Terrace@.47,.56|The Waterfalls@.72,.32',
 'Bridge of Khazad-dûm@.48,.57|Second Hall@.63,.32',
 'Caras Galadhon@.55,.44|The Great Stair@.34,.66',

@@ -1,13 +1,13 @@
 import * as T from './three.module.js'
 import {town} from './town.js'
-import {height} from './terrain.js'
+import {height,atlasGrain} from './terrain.js'
 
 export class MapCity {
  constructor(world, site, id=8) {
   this.id=id
   this.world=world
   this.site=site
-  this.scale=id===2?.30:.23
+  this.scale=id===1?.125:id===2?.30:.23
   // The Great Gate faces east. The local +Z axis points out of the gate.
   this.bearing=id===8?Math.PI/2:0
   this.eye=new T.PerspectiveCamera()
@@ -61,8 +61,18 @@ export class MapCity {
       border=T.MathUtils.smoothstep(edge,170,213)
       fade=T.MathUtils.smoothstep(edge,83,185)
       const outlet=T.MathUtils.smoothstep(u,112,136)
+      // Keep the high pasture east of Hobbiton off Bree's western road.
+      // Bend around the northern copse and the Water's outlet.
+      const east=u-18*T.MathUtils.smoothstep(-v,0,25)-60*T.MathUtils.smoothstep(v,66,100)
+      border=Math.max(border,T.MathUtils.smoothstep(east,118,138))
+      fade=Math.max(fade,T.MathUtils.smoothstep(east,100,136))
       if(water)fade=outlet
       else fade=Math.max(fade,outlet*T.MathUtils.smoothstep(v,94,126))
+     }else if(this.id===1){
+      // Narrow the western transition before reaching the Shire.
+      const edge=Math.hypot(u*(u<0?1.13:.92),v)+9*Math.sin(.061*v+.04*u)+6*Math.cos(.09*u)
+      border=T.MathUtils.smoothstep(edge,170,219)
+      fade=T.MathUtils.smoothstep(edge,96,184)
      }else{
       // Blend the meadow sooner than the spine of either mountain chain.
       const crest=this.id===2?u:-v
@@ -87,10 +97,13 @@ export class MapCity {
     object.material.onBeforeCompile=shader=>{
      surface(shader)
      shader.uniforms.atlasMap={value:this.world.userData.atlasMap}
+     if(this.id===1)shader.fragmentShader=atlasGrain(shader.fragmentShader)
+     const sample='texture2D(atlasMap,vAtlasEdge.xy).rgb'
+     const atlasColor=this.id===1?'grainAt('+sample+',vAtlasEdge.xy)':sample
      shader.vertexShader='attribute vec3 atlasEdge; varying vec3 vAtlasEdge;\n'+shader.vertexShader.replace(
       '#include <begin_vertex>', '#include <begin_vertex>\nvAtlasEdge=atlasEdge;')
      shader.fragmentShader='uniform sampler2D atlasMap; varying vec3 vAtlasEdge;\n'+shader.fragmentShader.replace(
-      '#include <opaque_fragment>', 'outgoingLight=mix(outgoingLight,texture2D(atlasMap,vAtlasEdge.xy).rgb,vAtlasEdge.z);\n#include <opaque_fragment>')
+      '#include <opaque_fragment>', 'outgoingLight=mix(outgoingLight,'+atlasColor+',vAtlasEdge.z);\n#include <opaque_fragment>')
     }
     points.needsUpdate=true
     geometry.computeVertexNormals()

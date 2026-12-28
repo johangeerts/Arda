@@ -1,12 +1,18 @@
 # Atlas van Arda
 
-**[Start de online atlas](https://johangeerts.github.io/Arda/)** · [Rivendell](https://johangeerts.github.io/Arda/#Rivendell/zoom) · [Hobbiton](https://johangeerts.github.io/Arda/#Hobbiton/zoom) · [Minas Tirith](https://johangeerts.github.io/Arda/#Minas-Tirith/zoom)
+**[Start de online atlas](https://johangeerts.github.io/Arda/)** · [Bree](https://johangeerts.github.io/Arda/#Bree/zoom) · [Rivendell](https://johangeerts.github.io/Arda/#Rivendell/zoom) · [Hobbiton](https://johangeerts.github.io/Arda/#Hobbiton/zoom) · [Minas Tirith](https://johangeerts.github.io/Arda/#Minas-Tirith/zoom)
 
 **[Download de offline atlas als zip](https://github.com/johangeerts/Arda/archive/refs/heads/download.zip)**
 
 Pak het zipbestand uit en open `Arda.html` in een recente desktopbrowser. De kaart, modellen en beelden zitten in het bestand. De 3D-weergave gebruikt WebGL 2. Als de browser geen WebGL 2 ondersteunt, opent de atlas in 2D met plaatsbeelden.
 
-Verken de wereld van Tolkien in vier tijdvakken. Zoom met het muiswiel of met twee vingers. Kies een kijkpunt in een van de drie gedetailleerde steden. Met **Filmbeeld** open je een afzonderlijke sfeerimpressie met diepte. Met **Vrij draaien** keer je terug naar het 3D-model.
+Verken de wereld van Tolkien in vier tijdvakken. Zoom met het muiswiel of met twee vingers. Kies een kijkpunt in een van de vier gedetailleerde steden en dorpen. Met **Filmbeeld** open je een afzonderlijke sfeerimpressie met diepte. Met **Vrij draaien** keer je terug naar het 3D-model.
+
+## Bree
+
+Volg in **The Hobbit** of **The Lord of the Rings** de East Road door de [West-gate](https://johangeerts.github.io/Arda/#3d/Bree/west). De weg buigt bij [The Prancing Pony](https://johangeerts.github.io/Arda/#3d/Bree/pony) af naar de [South-gate](https://johangeerts.github.io/Arda/#3d/Bree/south). Kijk vanaf [Bree-hill](https://johangeerts.github.io/Arda/#3d/Bree/hill) uit over het dorp of zoom in op [Market Square](https://johangeerts.github.io/Arda/#3d/Bree/market). **Filmbeeld** toont één afzonderlijk dorpsgezicht. Kies een kijkpunt om weer vrij te draaien.
+
+De ligging van de wegen, de haag en de herberg volgt [Tolkiens schets van Bree](https://tolkiengateway.net/w/images/b/b0/J.R.R._Tolkien_-_Plan_of_Bree.jpeg). De [beschrijving en illustraties van de herberg](https://tolkiengateway.net/wiki/The_Prancing_Pony) en [filmbeelden](https://councilofelrond.com/imagegallerycats/05-sign-of-the-prancing-pony/) dienden als visuele referentie. De bebouwing, het marktplein en de precieze afmetingen zijn een eigen interpretatie. In het model is één eenheid één meter. Op de wereldkaart zijn de nederzettingen uitvergroot om ze herkenbaar te houden.
 
 ## Lokaal starten
 

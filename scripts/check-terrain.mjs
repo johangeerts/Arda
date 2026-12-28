@@ -3,13 +3,14 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import * as T from '../three.module.js'
 import {MapCity} from '../map-city.js'
+import {breeViews} from '../bree.js'
 import {sites} from '../places.js'
 import {ground} from '../terrain.js'
 
 T.TextureLoader.prototype.load=()=>new T.Texture()
 const world=new T.Scene()
 ground(world,()=>{})
-for(const id of [0,2,8]){
+for(const id of [0,1,2,8]){
  const region=new MapCity(world,sites[id],id)
  region.update(1)
  world.updateMatrixWorld()
@@ -56,6 +57,42 @@ for(const id of [0,2,8]){
    assert(Math.abs(point.z-1024*(1-edge.getY(i)))<.001)
   }
   assert(bridge)
+ }
+ if(id===1){
+  const {west,south,hill,pony}=breeViews
+  assert(west.x<pony.x&&south.z>pony.z)
+  assert(region.level(hill.x,hill.z)>region.level(pony.x,pony.z)+24)
+  // The road runs across two causeways. Neither should dip into the ditch.
+  const road=land.geometry.attributes.road
+  for(const gate of [west,south]){
+   let at=0
+   while(at<position.count&&(position.getX(at)!==gate.x||position.getZ(at)!==gate.z))at++
+   assert(at<position.count)
+   assert(road.getX(at)>.9)
+   assert(position.getY(at)>2.8)
+   assert.equal(atlasEdge.getZ(at),0)
+  }
+  assert(region.level(-79,-10)<region.level(-76,0))
+  const people=region.group.children.filter(m=>m.userData.residents)
+  assert(people.reduce((count,m)=>count+m.count,0)>40)
+  // Separating-axis test in plan view for each pair of cottage foundations.
+  const stone=region.group.children.find(m=>m.name==='Bree · stone')
+  const foundations=[]
+  for(let i=0;i<stone.count;i++){
+   const m=new T.Matrix4()
+   stone.getMatrixAt(i,m)
+   const size=new T.Vector3().setFromMatrixScale(m)
+   if(Math.abs(size.y-5.25)>.001)continue
+   const center=new T.Vector3().setFromMatrixPosition(m)
+   const axes=[0,2].map(j=>new T.Vector3().setFromMatrixColumn(m,j).normalize())
+   const radius=n=>(Math.abs(n.dot(axes[0]))*size.x+Math.abs(n.dot(axes[1]))*size.z)/2
+   for(const other of foundations){
+    const delta=center.clone().sub(other.center)
+    assert([...axes,...other.axes].some(n=>Math.abs(delta.dot(n))>=radius(n)+other.radius(n)))
+   }
+   foundations.push({center,axes,radius})
+  }
+  assert.equal(foundations.length,86)
  }
  if(id===2)assert(snow>1000)
  if(id===8){
