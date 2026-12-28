@@ -5,7 +5,33 @@ import * as T from '../three.module.js'
 import {MapCity} from '../map-city.js'
 import {breeViews} from '../bree.js'
 import {sites} from '../places.js'
-import {ground} from '../terrain.js'
+import {ground,height} from '../terrain.js'
+import {positions,records,regions,ringRoute} from '../gazetteer.js'
+import {mapX,mapY} from '../geography.js'
+
+// Keep the two axes at the same scale. The relief grid is north-up.
+assert(Math.abs((mapX(500)-mapX(0))-(mapY(500)-mapY(0)))<1e-8)
+assert.equal(positions.length,sites.length)
+for(const [x,y] of [...positions,...records.map(r=>[r.x,r.y]),...regions.map(r=>r.slice(1,3)),...ringRoute]){
+ assert(x>=0&&x<=1536&&y>=0&&y<=1024&&Number.isFinite(height(x,y)))
+}
+function point(name){
+ const site=sites.find(s=>s[0]===name)
+ if(site)return site.slice(1,3)
+ const {x,y}=records.find(r=>r.name===name&&r.eras.includes('2'))
+ return [x,y]
+}
+for(const name of ['Misty Mountains','White Mountains','Ash Mountains','Mountains of Shadow'])
+ assert(height(...point(name))>2,name+' should be on a ridge')
+for(const name of ['Gap of Rohan','High Pass','Black Gate','Cirith Ungol'])
+ assert(height(...point(name))<1,name+' should be a pass')
+const westToEast=['Minas Tirith','Osgiliath','Minas Morgul','Mount Doom','Barad-dûr'].map(point)
+for(let i=1;i<westToEast.length;i++)assert(westToEast[i][0]>westToEast[i-1][0])
+const [,seaX,seaY]=regions.find(r=>r[0]==='Sea of Núrnen')
+const [doomX,doomY]=point('Mount Doom')
+assert(point('Black Gate')[1]<doomY&&doomY<seaY&&doomX<seaX)
+assert(ringRoute.some(([x,y])=>x===point('Cirith Ungol')[0]&&y===point('Cirith Ungol')[1]))
+console.log('Map scale, ridge lines, passes and Mordor locations verified')
 
 T.TextureLoader.prototype.load=()=>new T.Texture()
 const world=new T.Scene()

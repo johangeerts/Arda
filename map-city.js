@@ -1,4 +1,5 @@
 import * as T from './three.module.js'
+import {cityScale} from './geography.js'
 import {town} from './town.js'
 import {height,atlasGrain} from './terrain.js'
 
@@ -7,7 +8,7 @@ export class MapCity {
   this.id=id
   this.world=world
   this.site=site
-  this.scale=id===1?.125:id===2?.30:.23
+  this.scale=cityScale(id)
   // The Great Gate faces east. The local +Z axis points out of the gate.
   this.bearing=id===8?Math.PI/2:0
   this.eye=new T.PerspectiveCamera()

@@ -1,12 +1,20 @@
 # Atlas van Arda
 
-**[Start de online atlas](https://johangeerts.github.io/Arda/)** · [Bree](https://johangeerts.github.io/Arda/?v=bree-2#Bree/zoom) · [Rivendell](https://johangeerts.github.io/Arda/#Rivendell/zoom) · [Hobbiton](https://johangeerts.github.io/Arda/#Hobbiton/zoom) · [Minas Tirith](https://johangeerts.github.io/Arda/#Minas-Tirith/zoom)
+**[Start de online atlas](https://johangeerts.github.io/Arda/)** · [Bree](https://johangeerts.github.io/Arda/?v=west-1#Bree/zoom) · [Rivendell](https://johangeerts.github.io/Arda/#Rivendell/zoom) · [Hobbiton](https://johangeerts.github.io/Arda/#Hobbiton/zoom) · [Minas Tirith](https://johangeerts.github.io/Arda/#Minas-Tirith/zoom)
 
 **[Download de offline atlas als zip](https://github.com/johangeerts/Arda/archive/refs/heads/download.zip)**
 
 Pak het zipbestand uit en open `Arda.html` in een recente desktopbrowser. De kaart, modellen en beelden zitten in het bestand. De 3D-weergave gebruikt WebGL 2. Als de browser geen WebGL 2 ondersteunt, opent de atlas in 2D met plaatsbeelden.
 
 Verken de wereld van Tolkien in vier tijdvakken. Zoom met het muiswiel of met twee vingers. Kies een kijkpunt in een van de vier gedetailleerde steden en dorpen. Met **Filmbeeld** open je een afzonderlijke sfeerimpressie met diepte. Met **Vrij draaien** keer je terug naar het 3D-model.
+
+## Verhoudingen en bronnen
+
+Open [Middle-earth](https://johangeerts.github.io/Arda/?v=west-1#Middle-earth), [Mordor](https://johangeerts.github.io/Arda/?v=west-1#Mordor) of [Harad](https://johangeerts.github.io/Arda/?v=west-1#Harad) recht van boven. In de Third Age ligt de Black Gate tussen de Ash Mountains en de Mountains of Shadow. Volg de stippellijn vanaf de Dead Marshes zuidwaarts door Ithilien en via Cirith Ungol naar Mount Doom.
+
+Voor het westen van Middle-earth geeft [The West of Middle-earth at the End of the Third Age](https://tolkiengateway.net/wiki/The_West_of_Middle-earth_at_the_End_of_the_Third_Age) van Christopher Tolkien de verhoudingen aan. Horizontaal en verticaal op de grond geldt dezelfde schaal. De bergen, kustlijnen, rivieren en locaties zijn met de hand benaderd. De [kaart van Rohan, Gondor en Mordor](https://tolkiengateway.net/wiki/Map_of_Rohan,_Gondor,_and_Mordor) geeft extra detail rond de Anduin en de toegangen tot Mordor. Voor de zuidkust en Umbar is ook de [General Map of Middle-earth](https://tolkiengateway.net/wiki/General_Map_of_Middle-earth) gebruikt. De kaartbeelden zelf zijn niet opgenomen in de atlas.
+
+Er bestaat geen complete kaart van Arda met diezelfde detaillering en schaal voor alle tijdvakken. De aansluiting van [Beleriand](https://tolkiengateway.net/wiki/Map_of_Beleriand_and_the_Lands_to_the_North), de plaatsing van Númenor, Aman, het verre oosten en zuiden en de locaties uit de serie zijn interpretaties. De hoogte van de bergen en de afmetingen van de stadsmodellen zijn uitvergroot. De stippellijnen geven het verloop van de reizen bij benadering weer.
 
 ## Bree
 
@@ -29,6 +37,8 @@ Open [localhost op poort 8000](http://127.0.0.1:8000/) in een browser met WebGL 
 ## Bijwerken
 
 GitHub Pages publiceert de hoofdmap van `main` automatisch op de [online atlas](https://johangeerts.github.io/Arda/). Je kunt de voortgang van een update volgen in [Actions](https://github.com/johangeerts/Arda/actions).
+
+De bergkammen en passen in `geography.js` sturen zowel het 3D-reliëf als de kleurlaag aan. Na wijzigingen aan het terrein maak je `west.webp` opnieuw met `node scripts/west.mjs` (Node.js 22.12 of nieuwer met `sharp` geïnstalleerd). Controleer ligging, passen en de aansluiting van de steden met `node scripts/check-terrain.mjs`.
 
 Voer na wijzigingen aan JavaScript `python3 scripts/version.py` uit en neem de bijgewerkte `index.html` mee in dezelfde commit. Zo krijgen alle gewijzigde modules een eigen versie in de browsercache. De offline download is een afzonderlijke momentopname in de branch `download`. Maak vanuit de hoofdmap van de repository met Python 3.9 of nieuwer een nieuwe versie. Gebruik de eerste twee opdrachten alleen om de werkmap voor de download eenmalig aan te maken.
 

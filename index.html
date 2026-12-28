@@ -60,7 +60,14 @@ body.arda .region{color:#ffeac4}
 .pin.kind1 i{color:#e0e9fa}.pin.kind2 i{color:#7ee6d7}.pin.kind3 i{color:#ff997d}
 .pin.kind1,.pin.kind2,.pin.kind3{font-size:13px;transform:translate(-50%,-14px)}
 .pin.kind4,.compact .pin.kind4{transform:translate(-50%,-50%);color:#fff3d4;font:15px cin;letter-spacing:3px;text-transform:uppercase}
-.pin.kind4 i{display:none}
+.pin.kind4 i,.pin.ridge i,.pin.mapname i{display:none}
+.pin.mapname{width:24px;height:24px;transform:translate(-50%,-50%);align-items:center;justify-content:center}
+.pin.mapname::before{content:'';flex:none;width:7px;height:7px;border-radius:50%;background:#ffe5a0;border:1.6px solid #34230c;box-shadow:0 0 0 1px #fff3bbad,0 1px 5px #000}
+.pin.mapname span{position:absolute;left:21px;top:50%;transform:translateY(-50%);color:#fff7d9;font-size:13px;font-weight:600}
+.pin.mapname.toLeft span{left:auto;right:21px}
+.pin.mapname:hover span{color:#ffdc75}
+@media(max-width:600px){.pin.mapname span{font-size:11px}}
+.pin.ridge{transform:translate(-50%,-50%);font:italic 600 15px Georgia,serif;color:#f5f2d5;text-shadow:0 1px 3px #000,0 1px 5px #000}
 .pin.dot{transform:translate(-50%,-50%);padding:4px}
 .pin.dot span{display:none}
 .pin.dot i{width:21px;height:21px;border-width:1px}
@@ -128,16 +135,17 @@ footer button{white-space:normal}
 {
   "imports": {
     "./RGBELoader.js": "./RGBELoader.js?v=86f2ee7669e5",
-    "./atlas.js": "./atlas.js?v=8a91ae45eabc",
+    "./atlas.js": "./atlas.js?v=212d7f42e08c",
     "./atmosphere.js": "./atmosphere.js?v=13c7def29338",
     "./bree.js": "./bree.js?v=0e1090c771bb",
     "./citizens.js": "./citizens.js?v=f45f75e88cd6",
     "./craft.js": "./craft.js?v=44d1f5718a61",
-    "./flat.js": "./flat.js?v=daa7cd8de0e1",
-    "./gazetteer.js": "./gazetteer.js?v=70db89a54f83",
+    "./flat.js": "./flat.js?v=2ec635a6bcb6",
+    "./gazetteer.js": "./gazetteer.js?v=585405261323",
+    "./geography.js": "./geography.js?v=453751ce7b89",
     "./gondor.js": "./gondor.js?v=f568ec0fc460",
     "./hobbiton.js": "./hobbiton.js?v=5185ecc4bb70",
-    "./map-city.js": "./map-city.js?v=43578e1cf1cd",
+    "./map-city.js": "./map-city.js?v=4c9d20ec6d97",
     "./minas-film.js": "./minas-film.js?v=e41d99821b4f",
     "./minas-tirith.js": "./minas-tirith.js?v=7dd33aa55a8b",
     "./mountain.js": "./mountain.js?v=5cd04221e53d",
@@ -145,7 +153,7 @@ footer button{white-space:normal}
     "./relief.js": "./relief.js?v=76ef59addd51",
     "./rivendell.js": "./rivendell.js?v=b9b61aab199f",
     "./start.js": "./start.js?v=852876337e3f",
-    "./terrain.js": "./terrain.js?v=17b58e3373e4",
+    "./terrain.js": "./terrain.js?v=cb0785749982",
     "./three.module.js": "./three.module.js?v=ce1fa418de16",
     "./town.js": "./town.js?v=2d75943bf77d"
   }

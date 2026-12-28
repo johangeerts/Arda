@@ -1,4 +1,6 @@
 // A flat atlas is available on machines where the browser cannot start WebGL 2.
+import {worldSurface,ancientShelf,numenor} from './geography.js'
+import {regionViews} from './gazetteer.js'
 import {sites,eras,labelsOf} from './places.js'
 const el=selector=>document.querySelector(selector)
 const canvas=el('canvas'),ctx=canvas.getContext('2d'),pins=el('#pins'),search=el('#q'),matches=el('#results')
@@ -15,7 +17,8 @@ function picture(file){
  img.onload=draw;img.src=source(file)
  return img
 }
-const world=picture('arda.png'),west=picture('beleriand.png'),island=picture('numenor.png')
+let world
+const base=picture('arda.png'),survey=picture('west.webp'),west=picture('beleriand.png'),island=picture('numenor.png')
 function visible(id){
  return id===29?era===0:id===28?era!==3:eras[era][3].includes(id)
 }
@@ -24,9 +27,11 @@ function draw(){
  scale=k*Math.min(w/1536,h/1024)
  const left=w/2-x*scale,top=h/2-y*scale
  ctx.clearRect(0,0,w,h)
- if(world.naturalWidth)ctx.drawImage(world,left,top,1536*scale,1024*scale)
- if(era===3&&west.naturalWidth)ctx.drawImage(west,left+342.5*scale,top+38*scale,305*scale,346*scale)
- if(era===0&&island.naturalWidth)ctx.drawImage(island,left+305*scale,top+380*scale,210*scale,140*scale)
+ if(!world&&base.naturalWidth&&survey.naturalWidth)world=worldSurface(base,survey)
+ if(world)ctx.drawImage(world,left,top,1536*scale,1024*scale)
+ function drawShelf(image,[x,y,w,h]){ctx.drawImage(image,left+x*scale,top+y*scale,w*scale,h*scale)}
+ if(era===3&&west.naturalWidth)drawShelf(west,ancientShelf)
+ if(era===0&&island.naturalWidth)drawShelf(island,numenor)
  const used=[]
  for(const [id,pin] of markers){
   const [,u,v]=sites[id],a=left+u*scale,b=top+v*scale
@@ -111,6 +116,13 @@ function openLocation(){
  el('#view')?.remove()
  if(!location.hash){reset();return}
  const [place,stop]=location.hash.replace(/^#(3d\/)?/,'').split('/')
+ const box=regionViews[place.toLowerCase()]
+ if(Array.isArray(box)){
+  if(era===3||era===0&&place.toLowerCase()==='mordor')era=2
+  const [cx,cy,w,h]=box
+  x=cx;y=cy;k=Math.max(1,Math.min(innerWidth/w,(innerHeight-115)/h)/Math.min(innerWidth/1536,innerHeight/1024))
+  draw();return
+ }
  const id=sites.findIndex(([name])=>name.replaceAll(' ','-')===place)
  if(id>=0)show(id,stop)
 }

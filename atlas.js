@@ -7,7 +7,7 @@ import {MapCity} from './map-city.js'
 import {minasViews} from './minas-tirith.js'
 import {RGBELoader} from './RGBELoader.js'
 import {ground,height,Districts,shelf} from './terrain.js'
-import {positions,landmarks,localPoints,groups,regions,records} from './gazetteer.js'
+import {positions,landmarks,localPoints,groups,regions,records,regionViews,ringRoute} from './gazetteer.js'
 import * as T from './three.module.js'
 import {town} from './town.js'
 import {Atmosphere} from './atmosphere.js'
@@ -97,7 +97,18 @@ function fly(a,b,k,reset=false,alt=0){
  flight={now,from:[x,z,Math.log(zoom),yaw,tilt,focus],to:[a,b,Math.log(k),reset?0:yaw,reset?.16:tilt,alt],ms:matchMedia('(prefers-reduced-motion: reduce)').matches?1:900}
  refresh()
 }
+// Fit a whole region at a common scale instead of flying to a single pin.
+function regionView(name){
+ const box=regionViews[name]
+ if(!Array.isArray(box))return false
+ const [cx,cy,w,h]=box
+ const fit=Math.min((innerWidth-10)/1536,(innerHeight-Math.min(innerHeight*.31,205))/(1024*Math.cos(.01)+45*Math.sin(.01)))
+ fly(cx,cy,Math.max(1,Math.min(innerWidth/w,(innerHeight-115)/h)/fit),true)
+ flight.to[4]=.01
+ return true
+}
 function flyTo(item,near=false){
+ if(item.layer===4&&regionView(item.name.toLowerCase()))return
  const scaleGoal=embedded(item.id)&&!near?Math.min(innerWidth,innerHeight)*.006:near?Math.min(innerWidth*.93,innerHeight*1.35)/item.width:Math.max(Math.min(unit,13),Math.min(innerWidth,innerHeight)/85)
  fly(item.x,item.y,clamp(scaleGoal*zoom/unit,1,1200),false,height(item.x,item.y))
 }
@@ -155,7 +166,7 @@ const overview=()=>active.id===1?breeView:active.id===2?valleyView:active.id===0
 const selectScene=id=>{active=sceneFor(id);inner=id===1?breeView.zoom:id===2?valleyView.zoom:id===0?1.31:.95}
 const towns=sites.map(([name,x,y,s,type,note],id)=>({
  id,name,x,y,s,type,note,layer:0,eras:id===29?'0':id===28?'012':id===10||id===11||id===12||id===20?'12':id===17?'012':eras.map((e,i)=>e[3].includes(id)?i:'').join(''),
- width:[29,25,32,28,30,24,24,23,32,32,30,26,32,37,29,30,26,27,29,29,27,33,40,30,33,35,26,31,39,19][id]
+ width:[26,23,25,19,17,18,18,17,20,11,13,9,10,26,19,19,15,20,13,10,20,33,40,30,33,35,26,31,39,19][id]
 }))
 const places=records.map(r=>({...r,s:icons[r.kind],layer:1+r.kind,type:groups[r.kind]+(r.kind===2?' · '+eras[+r.eras[0]][0]:'')}))
 const lands=regions.map(([name,x,y,eras='3012'])=>({name,x,y,eras,layer:4,s:'compass',type:'Region',note:'Streek op de overzichtskaart van Arda.'}))
@@ -350,7 +361,7 @@ function journey(id=8){
  }
  const point=towns[id]
  const current=unit*active.scale/modelScale()
- if(current>=outer&&Math.hypot(x-point.x,z-point.y)<15){
+ if(current>=outer&&Math.hypot(x-point.x,z-point.y)<Math.min(15,active.scale*82)){
   engage(current)
   if(current<inner)travel={now:performance.now(),from:current,ms:matchMedia('(prefers-reduced-motion: reduce)').matches?1:1550}
   return
@@ -514,7 +525,10 @@ function render(){
  if(i.parent)return -101
  if(i===selected)return -100
  if(city)return 0
- if(i.layer===4&&unit<1.6)return -2
+ if(i.layer===4&&['Mordor','Sea of Núrnen','Sea of Rhûn'].includes(i.name))return -2
+ if(i.layer===4&&unit<.75)return -2
+ if(i.id===9||i.id===19||i.id===18||i.id===8)return -1.5
+ if(i.layer===1&&unit<5.4&&/Mountains$|Mountains of Shadow|Emyn Muil|Morgai/.test(i.name))return -.5
  if(i.id!=null)return [0,1,2,8,10,9,21,28,13].includes(i.id)?-1:0
  return i.layer
  }
@@ -528,15 +542,37 @@ function render(){
  if(i.parent&&(unit*i.parent.width<440||streetViews.has(i.parent.id)))continue
  if(!city&&!hot){
  if(!enabled[kind])continue
- if(area&&(unit>5||unit<.9&&!['Harad','Rhûn','Aman','Middle-earth','Belegaer','Beleriand'].includes(i.name)))continue
- if(kind>0&&!area&&unit<1.15)continue
+ if(area&&(unit>5||i.name==='Middle-earth'&&unit>=.75||unit<.9&&!['Harad','Rhûn','Aman','Middle-earth','Belegaer','Beleriand','Mordor'].includes(i.name)))continue
+ if(kind>0&&!area&&(unit<1.15||kind===3&&unit<3.6||kind===2&&unit<2.8))continue
  if(!i.parent&&kind>0&&unit>17&&Math.abs(a-w/2)<w*.5&&Math.abs(b-h/2)<h*.5&&[...visible.values()].some(t=>Math.abs(i.x-t.x)<t.width*.48&&Math.abs(i.y-t.z)<t.width*.31))continue
  }
  const huge=!city&&i.width*unit>330
- const dot=!hot&&!city&&!area&&(unit<.75||huge||kind>0&&unit<2.8)
+ // Use small, anchored labels at regional scale. Keep the point fixed
+ // and try both sides before falling back to an unlabelled dot.
+ const label=!city&&!hot&&i.id!=null&&unit>=.75&&unit<5.4
+ el.classList.toggle('mapname',label)
+ if(label){
+  const width=18+i.name.length*(innerWidth<600?7:7.9)
+  const sides=[0,5,7,8,9,13,14,18].includes(i.id)?[-1,1]:[1,-1]
+  const side=sides.find(sign=>{
+   const cx=a+sign*(width/2-3)
+   return cx-width/2>=1&&cx+width/2<w&&!used.some(([u,v,r,t])=>Math.abs(cx-u)<(r+width)/2+1&&Math.abs(b-v)<(t+21)/2+1)
+  })
+  if(side){
+   el.classList.toggle('toLeft',side===-1)
+   el.classList.toggle('active',false);el.classList.toggle('dot',false)
+   el.style.left=a+'px';el.style.top=b+'px';el.hidden=false
+   used.push([a+side*(width/2-3),b,width,21])
+   continue
+  }
+  el.classList.toggle('mapname',false)
+ }
+ const range=kind===1&&unit>=1.15&&unit<5.4&&/Mountains$|Mountains of Shadow|Emyn Muil|Morgai/.test(i.name)
+ el.classList.toggle('ridge',range)
+ const dot=!hot&&!city&&!area&&!range&&(label||unit<.75||huge||kind>0&&unit<3.6)
  const width=dot?23:Math.min(250,20+i.name.length*(area?11:8.7))
- const bh=dot?23:area?26:kind?43:62
- const cy=b+(area||dot?0:10)
+ const bh=dot?23:range?18:area?26:kind?43:62
+ const cy=b+(area||dot||range?0:10)
  if(!hot&&used.some(([u,v,r,t])=>Math.abs(a-u)<(r+width)/2+4&&Math.abs(cy-v)<(t+bh)/2+3))continue
  if(!city&&huge&&panel.hidden&&!streetViews.has(i.id))continue
  if(!city&&huge&&unit>28&&!streetViews.has(i.id))continue
@@ -545,8 +581,9 @@ function render(){
  el.hidden=false;used.push([a,cy,width,bh])
  }
  if(!city&&enabled[5]&&unit<18){
- const pts=eras[era][2].map(j=>{const [a,b]=positions[j];return new T.Vector3(a,height(a,b),b)})
- let d='M'+new T.CatmullRomCurve3(pts).getPoints(110).map(v=>project(v.x,v.z,v.y).join(',')).join(' L')
+ const route=era===2?ringRoute:eras[era][2].map(j=>positions[j])
+ const pts=route.map(([a,b])=>new T.Vector3(a,height(a,b),b))
+ let d='M'+new T.CatmullRomCurve3(pts).getPoints(Math.max(110,pts.length*6)).map(v=>project(v.x,v.z,v.y).join(',')).join(' L')
  path.innerHTML='<path d="'+d+'" stroke="#ffdb85" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="3 7" fill="none" style="filter:drop-shadow(0 1px 2px black)"/>'
  path.style.opacity=Math.min(1,(18-unit)/9)
  }else path.replaceChildren()
@@ -608,7 +645,7 @@ function scale(k,a=0,b=0){
  if(!city&&k>1)for(const region of scenery){
   const site=towns[region.id],ratio=unit*region.scale/modelScale()
   if(!site.eras.includes(String(era)))continue
-  if(ratio>=outer&&Math.hypot(x-site.x,z-site.y)<15){
+  if(ratio>=outer&&Math.hypot(x-site.x,z-site.y)<Math.min(15,region.scale*82)){
    selectScene(site.id);closePanel();engage(ratio);break
   }
  }
@@ -725,7 +762,10 @@ function openLocation(){
   }
   return
  }
- if(hash==='harad'){fly(880,640,3.8);return}
+ if(regionView(hash.toLowerCase())){
+  if(era===3||hash.toLowerCase()==='mordor'&&era===0)setEra(2)
+  return
+ }
  const wanted=clean(hash.replaceAll('-',' '))
  const item=all.find(i=>clean(i.name.replaceAll('-',' '))===wanted)
  if(item){

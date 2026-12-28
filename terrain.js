@@ -1,10 +1,23 @@
+import {positions} from './gazetteer.js'
+import {height,worldSurface,ancientShelf,numenor,cityScale} from './geography.js'
+export {height}
 import * as T from './three.module.js'
 export function ground(scene,refresh){
  const lower={value:0,shire:{value:0},valley:{value:0}}
- const tex=new T.TextureLoader().load('arda.png',refresh)
+ const tex=new T.Texture(),loader=new T.TextureLoader()
+ let base,west
+ function compose(){
+  if(!base||!west)return
+  tex.image=worldSurface(base,west)
+  tex.needsUpdate=true
+  base=west=null
+  refresh()
+ }
+ loader.load('arda.png',t=>{base=t.image;compose()})
+ loader.load('west.webp',t=>{west=t.image;compose()})
  scene.userData.atlasMap=tex
  tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8
- const plane=new T.PlaneGeometry(1536,1024,512,342).rotateX(-Math.PI/2)
+ const plane=new T.PlaneGeometry(1536,1024,768,512).rotateX(-Math.PI/2)
  const p=plane.attributes.position
  for(let k=0;k<p.count;k++)p.setY(k,height(p.getX(k)+768,p.getZ(k)+512))
  const material=new T.MeshBasicMaterial({map:tex})
@@ -12,17 +25,18 @@ export function ground(scene,refresh){
  shader.uniforms.lower=lower
  shader.uniforms.shire=lower.shire
  shader.uniforms.valley=lower.valley
+ // Recess the coarse terrain only beneath a fully visible local mesh.
+ // Derive the footprint from the exact same site and scale as MapCity.
+ const recess=(id,uniform,depth)=>{
+  const [x,y]=positions[id]
+  const scale=cityScale(id)
+  return `transformed.y-=${uniform}*${depth.toFixed(2)}*(1.-smoothstep(80.,120.,
+    length(position.xz-vec2(${(x-768).toFixed(3)},${(y-512).toFixed(3)}))/${scale}));`
+ }
  shader.vertexShader='uniform float lower,shire,valley;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
-  vec2 r=position.xz-vec2(67.,-271.);
-  float gulley=abs(r.x-.6-1.8*sin(r.y*.207-1.)+56.7*smoothstep(8.1,42.9,r.y));
-  float floorMask=max(gulley,abs(r.y-16.)*.48);
-  transformed.y-=valley*8.*(1.-smoothstep(11.,16.,floorMask));
-  vec2 downs=position.xz-vec2(-76.,-245.);
-  float dale=max(abs(downs.x+2.5*sin(downs.y*.2)),abs(downs.y+2.*sin(downs.x*.29)));
-  transformed.y-=shire*1.35*(1.-smoothstep(34.,45.,dale));
-  vec2 field=position.xz-vec2(143.,-74.);
-  float contour=max(abs(field.y+1.8*sin(field.x*.19)),abs(field.x-2.*sin(.24*field.y)));
-  transformed.y-=lower*10.*(1.-smoothstep(21.,39.,contour));
+  ${recess(2,'valley',9)}
+  ${recess(0,'shire',2)}
+  ${recess(8,'lower',6)}
  `)
  shader.fragmentShader=atlasGrain(shader.fragmentShader).replace('#include <map_fragment>',`#include <map_fragment>
  diffuseColor.rgb=grainAt(diffuseColor.rgb,vMapUv);
@@ -30,10 +44,6 @@ export function ground(scene,refresh){
  }
  const land=new T.Mesh(plane,material);land.position.set(768,0,512);scene.add(land)
  return lower
-}
-export function height(x,z){
- const ridge=(a,b,w,h)=>Math.exp(-(((x-a)/w)**2+((z-b)/h)**4))
- return (1+.1*Math.sin(x*.32)*Math.cos(z*.24))*(19*ridge(873,279,20,133)+17*ridge(149,454,44,280)+10*ridge(807,431,97,16)+9*ridge(993,401,42,38)+13*ridge(626,197,17,75)+8*ridge(1150,115,300,32))
 }
 // Local relief patches share the world coordinates and camera of the parent terrain.
 // Depth contributes to the actual geometry and becomes visible in oblique views.
@@ -94,8 +104,9 @@ export function shelf(scene,refresh,island=false){
  vec2 border=min(vMapUv,1.-vMapUv);
  diffuseColor.a*=smoothstep(0.,.11,min(border.x,border.y));`)
  }
- const mesh=new T.Mesh(new T.PlaneGeometry(island?210:305,island?140:346).rotateX(-Math.PI/2),material)
- mesh.position.set(island?410:495,0,island?450:211);mesh.visible=false;mesh.renderOrder=1;scene.add(mesh)
+ const [x,y,w,h]=island?numenor:ancientShelf
+ const mesh=new T.Mesh(new T.PlaneGeometry(w,h).rotateX(-Math.PI/2),material)
+ mesh.position.set(x+w/2,0,y+h/2);mesh.visible=false;mesh.renderOrder=1;scene.add(mesh)
  return mesh
 }
 
