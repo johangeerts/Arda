@@ -1,6 +1,6 @@
 # Atlas van Arda
 
-**[Start de online atlas](https://johangeerts.github.io/Arda/)** · [Bree](https://johangeerts.github.io/Arda/#Bree/zoom) · [Rivendell](https://johangeerts.github.io/Arda/#Rivendell/zoom) · [Hobbiton](https://johangeerts.github.io/Arda/#Hobbiton/zoom) · [Minas Tirith](https://johangeerts.github.io/Arda/#Minas-Tirith/zoom)
+**[Start de online atlas](https://johangeerts.github.io/Arda/)** · [Bree](https://johangeerts.github.io/Arda/?v=bree-2#Bree/zoom) · [Rivendell](https://johangeerts.github.io/Arda/#Rivendell/zoom) · [Hobbiton](https://johangeerts.github.io/Arda/#Hobbiton/zoom) · [Minas Tirith](https://johangeerts.github.io/Arda/#Minas-Tirith/zoom)
 
 **[Download de offline atlas als zip](https://github.com/johangeerts/Arda/archive/refs/heads/download.zip)**
 
@@ -30,7 +30,7 @@ Open [localhost op poort 8000](http://127.0.0.1:8000/) in een browser met WebGL 
 
 GitHub Pages publiceert de hoofdmap van `main` automatisch op de [online atlas](https://johangeerts.github.io/Arda/). Je kunt de voortgang van een update volgen in [Actions](https://github.com/johangeerts/Arda/actions).
 
-De offline download is een afzonderlijke momentopname in de branch `download`. Maak vanuit de hoofdmap van de repository met Python 3.9 of nieuwer een nieuwe versie. Gebruik de eerste twee opdrachten alleen om de werkmap voor de download eenmalig aan te maken.
+Voer na wijzigingen aan JavaScript `python3 scripts/version.py` uit en neem de bijgewerkte `index.html` mee in dezelfde commit. Zo krijgen alle gewijzigde modules een eigen versie in de browsercache. De offline download is een afzonderlijke momentopname in de branch `download`. Maak vanuit de hoofdmap van de repository met Python 3.9 of nieuwer een nieuwe versie. Gebruik de eerste twee opdrachten alleen om de werkmap voor de download eenmalig aan te maken.
 
 ```sh
 git fetch origin download
@@ -47,7 +47,7 @@ Gebruik relatieve paden zodat afbeeldingen en modules ook onder `/Arda/` bereikb
 - `index.html` en `atlas.js` bevatten de bediening, navigatie en tijdvakken.
 - `gazetteer.js` bevat de geografische namen en gebeurtenissen.
 - `terrain.js` en `map-city.js` verbinden het wereldreliëf aan de stadsmodellen.
-- `hobbiton.js`, `rivendell.js` en `minas-tirith.js` beschrijven de gedetailleerde locaties.
+- `hobbiton.js`, `bree.js`, `rivendell.js` en `minas-tirith.js` beschrijven de gedetailleerde locaties.
 - De bijbehorende fotobeelden en dieptekaarten staan in `hobbiton/`, `rivendell/` en `minas-cinema/`.
 
 Dit is een onofficiële fanatlas. De plaatsing en schaal van het landschap zijn artistieke interpretaties. Zie de bijgevoegde licenties voor Three.js, Cinzel en Lucide en de [bron van het omgevingslicht](material-credits.txt).

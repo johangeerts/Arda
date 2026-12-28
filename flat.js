@@ -56,7 +56,7 @@ function show(id,stop){
  search.value='';matches.replaceChildren()
  x=u;y=v;k=Math.max(6,k);draw()
  const view=document.createElement('div'),image=new Image(),caption=document.createElement('div')
- view.id='view';caption.id='caption';caption.className='panel';caption.textContent=name
+ view.id='view';caption.id='caption';caption.className='panel';caption.textContent=name+' · 2D'
  const dir=({0:'hobbiton',2:'rivendell',8:'minas-cinema'})[id]
  image.src=source(dir&&['house','council','bridge','falls'].includes(stop)&&id===2?dir+'/'+stop+'.webp':'a'+id+'.webp')
  image.alt=name
@@ -107,6 +107,12 @@ canvas.onpointermove=e=>{
 }
 window.addEventListener('keydown',e=>{if(e.key==='Escape')el('#view')?.remove()})
 window.addEventListener('resize',resize);resize()
-const [place,stop]=location.hash.replace(/^#(3d\/)?/,'').split('/')
-const id=sites.findIndex(([name])=>name.replaceAll(' ','-')===place)
-if(id>=0)show(id,stop)
+function openLocation(){
+ el('#view')?.remove()
+ if(!location.hash){reset();return}
+ const [place,stop]=location.hash.replace(/^#(3d\/)?/,'').split('/')
+ const id=sites.findIndex(([name])=>name.replaceAll(' ','-')===place)
+ if(id>=0)show(id,stop)
+}
+window.addEventListener('hashchange',openLocation)
+if(location.hash)openLocation()

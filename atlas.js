@@ -700,26 +700,42 @@ function loop(time){
  requestAnimationFrame(loop)
 }
 loop(performance.now())
-if(location.hash==='#Hobbiton/zoom')journey(0)
-else if(location.hash==='#Bree/zoom')journey(1)
-else if(location.hash==='#Rivendell/zoom')journey(2)
-else if(location.hash==='#Minas-Tirith/zoom')journey(8)
-else if(location.hash.startsWith('#3d/')){
- const [cityName,stop]=location.hash.slice(4).split('/')
- const target=clean(decodeURIComponent(cityName).replaceAll('-',' '))
- const i=towns.find(t=>clean(t.name.replaceAll('-',' '))===target)
- if(i){
-  if(!i.eras.includes(String(era)))setEra(+i.eras[0])
-  enter(i.id)
-  if(embedded(i.id)){
+// A shared link can change only the fragment of an already open atlas.
+function openLocation(){
+ if(city)leave()
+ flight=null;travel=null;inertia=0;pick=null
+ closePanel();results.replaceChildren();layers.hidden=true
+ updateCamera()
+ if(!location.hash){fly(768,512,1,true);return}
+ let hash
+ try{hash=decodeURIComponent(location.hash.slice(1))}catch{return}
+ const parts=hash.split('/')
+ if(parts[0]==='3d'||parts[1]==='zoom'){
+  const direct=parts[0]==='3d'
+  const name=clean((parts[direct?1:0]||'').replaceAll('-',' '))
+  const place=towns.find(t=>clean(t.name.replaceAll('-',' '))===name)
+  if(!place)return
+  if(!place.eras.includes(String(era)))setEra(+place.eras[0])
+  if(!direct&&embedded(place.id)){journey(place.id);return}
+  enter(place.id)
+  if(embedded(place.id)){
+   const stop=parts[2]
    if(Object.hasOwn(stops(),stop))visitStop(stop,true)
-   if(location.hash.endsWith('/film'))openFilm(currentView)
+   if(parts.at(-1)==='film')openFilm(currentView)
+  }
+  return
+ }
+ if(hash==='harad'){fly(880,640,3.8);return}
+ const wanted=clean(hash.replaceAll('-',' '))
+ const item=all.find(i=>clean(i.name.replaceAll('-',' '))===wanted)
+ if(item){
+  show(item,true)
+  if(item.id!=null){
+   panel.hidden=true
+   if(embedded(item.id))journey(item.id)
+   else flyTo(item,true)
   }
  }
 }
-else if(location.hash==='#harad')fly(880,640,3.8)
-else if(location.hash){
- const wanted=clean(decodeURIComponent(location.hash.slice(1)).replaceAll('-',' '))
- const item=all.find(i=>clean(i.name.replaceAll('-',' '))===wanted)
- if(item){show(item,true);if(item.id!=null){panel.hidden=true;if(embedded(item.id))journey(item.id);else flyTo(item,true)}}
-}
+window.addEventListener('hashchange',openLocation)
+if(location.hash)openLocation()

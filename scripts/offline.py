@@ -34,7 +34,11 @@ for path in sorted(root.glob("*.js")):
 html = (root/"index.html").read_text(encoding="utf-8")
 for name in ["font.woff2","castle.svg","search.svg"]:
     html = replace_once(html, name, asset(name))
-html = replace_once(html, '<script type=module src="start.js"></script>', '')
+# The standalone edition has its own import map of embedded modules.
+start = html.index('<script type="importmap">')
+end = html.index('</script>', start) + len('</script>')
+html = html[:start] + html[end:]
+html = replace_once(html, """<script type="module">import './start.js'</script>""", '')
 # Some historic stills are only used by older editions.
 skip = {"0.png","8.png","a0.png","a2.png","a8.png","a21.png","harad.png","map.png"}
 patterns = ["*.svg","*.hdr","*.png","*.bin","*.webp","*/*.bin","*/*.webp"]

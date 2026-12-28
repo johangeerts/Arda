@@ -124,4 +124,31 @@ footer button{white-space:normal}
 <div class="panel" id="modelTools" hidden><button id="cinema" hidden>Filmbeeld</button><button id="modelLabels">Toon namen</button><button id="daylight">Draai zon</button><button id="modelReset">Overzicht</button></div>
 <nav id="cityStops" class="panel" aria-label="Kijkpunten in Minas Tirith" hidden></nav>
 <div id="filmStatus" role="status" class="panel" hidden></div>
-<script type=module src="start.js"></script>
+<script type="importmap">
+{
+  "imports": {
+    "./RGBELoader.js": "./RGBELoader.js?v=86f2ee7669e5",
+    "./atlas.js": "./atlas.js?v=8a91ae45eabc",
+    "./atmosphere.js": "./atmosphere.js?v=13c7def29338",
+    "./bree.js": "./bree.js?v=0e1090c771bb",
+    "./citizens.js": "./citizens.js?v=f45f75e88cd6",
+    "./craft.js": "./craft.js?v=44d1f5718a61",
+    "./flat.js": "./flat.js?v=daa7cd8de0e1",
+    "./gazetteer.js": "./gazetteer.js?v=70db89a54f83",
+    "./gondor.js": "./gondor.js?v=f568ec0fc460",
+    "./hobbiton.js": "./hobbiton.js?v=5185ecc4bb70",
+    "./map-city.js": "./map-city.js?v=43578e1cf1cd",
+    "./minas-film.js": "./minas-film.js?v=e41d99821b4f",
+    "./minas-tirith.js": "./minas-tirith.js?v=7dd33aa55a8b",
+    "./mountain.js": "./mountain.js?v=5cd04221e53d",
+    "./places.js": "./places.js?v=d5cc57af2811",
+    "./relief.js": "./relief.js?v=76ef59addd51",
+    "./rivendell.js": "./rivendell.js?v=b9b61aab199f",
+    "./start.js": "./start.js?v=852876337e3f",
+    "./terrain.js": "./terrain.js?v=17b58e3373e4",
+    "./three.module.js": "./three.module.js?v=ce1fa418de16",
+    "./town.js": "./town.js?v=2d75943bf77d"
+  }
+}
+</script>
+<script type="module">import './start.js'</script>
