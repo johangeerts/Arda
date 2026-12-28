@@ -2,6 +2,7 @@ import * as T from './three.module.js'
 export function ground(scene,refresh){
  const lower={value:0,shire:{value:0},valley:{value:0}}
  const tex=new T.TextureLoader().load('arda.png',refresh)
+ scene.userData.atlasMap=tex
  tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8
  const plane=new T.PlaneGeometry(1536,1024,512,342).rotateX(-Math.PI/2)
  const p=plane.attributes.position
@@ -13,11 +14,13 @@ export function ground(scene,refresh){
  shader.uniforms.valley=lower.valley
  shader.vertexShader='uniform float lower,shire,valley;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
   vec2 r=position.xz-vec2(67.,-271.);
-  float gulley=abs(r.x-1.8*sin(r.y*.207-1.));
-  float floorMask=max(gulley,abs(r.y-17.)*.46);
+  float gulley=abs(r.x-.6-1.8*sin(r.y*.207-1.)+56.7*smoothstep(8.1,42.9,r.y));
+  float floorMask=max(gulley,abs(r.y-16.)*.48);
   transformed.y-=valley*8.*(1.-smoothstep(11.,16.,floorMask));
   transformed.y-=shire*16.*(1.-smoothstep(27.,48.,distance(position.xz,vec2(-76.,-245.))));
-  transformed.y-=lower*22.*(1.-smoothstep(27.,48.,distance(position.xz,vec2(143.,-74.))));
+  vec2 field=position.xz-vec2(143.,-74.);
+  float contour=max(abs(field.y+1.8*sin(field.x*.19)),abs(field.x-2.*sin(.24*field.y)));
+  transformed.y-=lower*10.*(1.-smoothstep(21.,39.,contour));
  `)
  shader.fragmentShader=shader.fragmentShader.replace('void main() {',`
  float rand2(vec2 u) {

@@ -3,7 +3,7 @@ import {crowd} from './citizens.js'
 
 const {sin,cos,PI,hypot,abs,max}=Math,tau=PI*2
 const smooth=T.MathUtils.smoothstep
-export const valleyView={x:0,z:-9,focus:27,yaw:-.24,tilt:1.14,zoom:1.49}
+export const valleyView={x:0,z:-9,focus:40,yaw:-.80,tilt:1.427,zoom:1.29}
 export const rivendellViews={
  house:{label:'Last Homely House',x:-10,z:-19,focus:35,zoom:4.92,yaw:.39,tilt:1.39},
  council:{label:'Council of Elrond',x:26,z:1,focus:23.1,zoom:14.1,yaw:.55,tilt:1.17},
@@ -11,30 +11,63 @@ export const rivendellViews={
  falls:{label:'The Waterfalls',x:5,z:-4,focus:12.9,zoom:5.21,yaw:-.79,tilt:1.36}
 }
 // The Bruinen cuts through a stepped shelf of rock beneath the western galleries.
-const river=z=>2+6*sin(z*.062-1)
+// The Bruinen bends west towards the ford as it leaves the valley.
+const river=z=>2+6*sin(z*.062-1)-189*smooth(z,27,143)
+// Local X runs east. The white ridge on the atlas lies 35–55 map units
+// east of Imladris. Separate spurs leave deep breaks between the summits.
+const peaks=[
+ [131,-187,95,1.36],[161,-145,118,1.31],[126,-117,105,1.54],
+ [163,-86,101,1.48],[137,-58,88,1.79],[172,-24,119,1.44],
+ [152,8,98,1.65],[178,43,122,1.54],[154,73,93,1.49],
+ [143,109,109,1.46],[166,144,122,1.71],[139,182,91,1.39]
+]
+function grain(x,z){
+ const hash=(i,j)=>{
+  let n=Math.imul(i,1580030173)^Math.imul(j,1013904223)
+  n=Math.imul(n^(n>>>16),73244475)
+  return (n^(n>>>15))/2147483648
+ }
+ const i=Math.floor(x),j=Math.floor(z),u=smooth(x-i,0,1),v=smooth(z-j,0,1)
+ return (1-v)*((1-u)*hash(i,j)+u*hash(i+1,j))+v*((1-u)*hash(i,j+1)+u*hash(i+1,j+1))
+}
+function highRange(x,z,ripple){
+ if(x<69)return 0
+ const bend=4.1*grain(x*.044,z*.076)+1.2*grain(x*.12,z*.22)+.55*ripple
+ const ridge=155+17*sin(z*.021)+7*cos(z*.093)
+ const foot=smooth(x+bend,71,122)
+ let summit=0
+ for(const [u,v,h,gradient] of peaks){
+  if(abs(z-v)>78)continue
+  const dx=x-u,dz=z-v+.28*dx+bend
+  const spine=abs(dx)*.81+abs(dz)*.34
+  summit=max(summit,h-gradient*max(spine,hypot(dx*.58,dz*1.12)))
+ }
+ const base=62-.39*abs(x-ridge+bend)+4*sin(.17*z-.1*x)
+ return foot*(max(base,summit)+1.32*bend+.76*ripple)
+}
 function level(x,z){
  const bank=abs(x-river(z))
- const ripple=sin(x*.28+sin(z*.54))*1.12+cos(.29*z-.33*x)*.81+sin(x*.91+1.54*z)*.43
+ const ripple=grain(x*.113,z*.094)*1.95+.85*grain(x*.274,z*.257)+.38*grain(x*.57,z*.61)
  const lip=-10+1.3*sin(x*.21)
- const shelf=24*smooth(lip-z,-2,2)
+ const shelf=24*smooth(lip-z,-2,2)*(1-smooth(abs(x),62,118))*(1-smooth(-z,91,161))
  const side=16+2*cos(.18*x)+1.2*sin(.24*z)
  const ledges=side*smooth(bank,11+ripple,20+ripple)*(1-smooth(z,27,42))
  // Separate north, east and west ridges. The western spur falls away
  // before the river turns south, leaving the valley mouth open.
  const spur=x<0?-x-71-14*sin(z*.049):x-79+11*sin(z*.048)
  const wall=max(spur,-z-57+7*sin(x*.057))+3*ripple
- const east=smooth(x-76+9*sin(z*.048)+ripple,0,42)*(87+15*cos(z*.077)+5*ripple)
- const north=smooth(-z+6*sin(x*.064)+ripple,54,94)*(57+14*cos(x*.105)+3*ripple)
+ const east=highRange(x,z,ripple)
+ const north=smooth(-z+6*sin(x*.064)+ripple,54,94)*(43+14*cos(x*.105)+2*ripple)
    *(1-smooth(abs(x+6+z*.22),53,165))*(1-smooth(-z,106,210))
- const west=smooth(-x-10*sin(z*.048)+ripple,69,101)*(41+15*sin(.102*z)+3*ripple)
+ const west=smooth(-x-10*sin(z*.048)+ripple,69,101)*(29+13*sin(.102*z)+2*ripple)
    *(1-smooth(z,0,77))*(1-smooth(-x,110,184))*(1-smooth(-z,55,145))
- const mountains=max(east,north,west)+.16*Math.min(east,north)
- const hills=smooth(bank,8,31)*(3+2*ripple+5*sin(x*.12-z*.17))*smooth(z,22,55)
+ const mountains=max(east,north,west)+.09*Math.min(east,north)
+ const hills=smooth(bank,7,32)*(6+ripple+3*sin(x*.12-z*.17))*smooth(z,22,55)
  const bluff=23.2*smooth(10+cos(.73*x)-hypot(x-5,z+14),0,3)
  const supports=17*smooth(13-hypot(x-26,z),0,5)
  const gardens=19*smooth(abs(x),36,46)*(1-smooth(abs(x),68,81))*(1-smooth(z,12,23))
  const shoulder=12.8*smooth(5-abs(abs(x)-25),0,2)*(1-smooth(z,22,25))
- return -1.5+max(gardens,shoulder,bluff,supports,shelf,ledges)+mountains+hills+smooth(bank,6,13)*2.1+ripple*(.75+smooth(wall,1,39)*2)
+ return -1.5+max(gardens,shoulder,bluff,supports,shelf,ledges)+mountains+hills+smooth(bank,6,13)*2.1+ripple*(.59+smooth(wall,1,39)*1.25)*smooth(bank,4,11)
 }
 const cache=new Map()
 function load(file){
@@ -118,15 +151,39 @@ export function rivendell(){
  const gold=0xbf8e46,ivory=0xffebc2,bronze=0x875a30,base=0xab9980
  const people=crowd(scene,put,load('rivendell/elves.webp'),true)
  const terrain=new T.PlaneGeometry(480,480,396,396).rotateX(-PI/2)
- const {position,uv}=terrain.attributes,colors=[]
+ const {position,uv}=terrain.attributes,colors=[],climate=[]
  for(let i=0;i<position.count;i++){
   const x=position.getX(i),z=position.getZ(i),y=level(x,z)
-  position.setY(i,y);uv.setXY(i,(x+.34*y)/13,(z+.83*y)/13)
-  const slope=hypot(level(x+1,z)-y,level(x,z+1)-y)
-  colors.push(...new T.Color(slope<1&&y<39?0x92945c:0xcac8bd).multiplyScalar(.69+.26*cos(.18*x+.07*z)+rand()*.32).toArray())
+  position.setY(i,y)
+  uv.setXY(i,(x+.39*y+2.3*sin(z*.057))/21,(z+.83*y+1.4*cos(x*.093))/21)
+  const dx=level(x+1,z)-y,dz=level(x,z+1)-y,slope=hypot(dx,dz)
+  const gully=grain(x*.08,z*.13)+grain(x*.22,z*.29)
+  const cover=smooth(x,76,121)*smooth(y+5*gully,49,82)
+  const snow=cover*(.045+.955*smooth(1/hypot(1,slope)+.21*gully+.035*dx,.18,.79))
+  const grass=(1-smooth(y,29,60))*(1-smooth(slope,.68,2.1))
+  climate.push(snow,grass)
+  colors.push(...new T.Color(0xe4e1da).multiplyScalar(.73+.15*cos(.12*x+.064*z)+rand()*.16).toArray())
  }
+ terrain.setAttribute('climate',new T.Float32BufferAttribute(climate,2))
  terrain.setAttribute('color',new T.Float32BufferAttribute(colors,3));terrain.computeVertexNormals()
- mesh(terrain,mat({map:cliff,bumpMap:cliff,bumpScale:.32,vertexColors:true}),'townLandscape',false)
+ const ground=mat({map:cliff,bumpMap:cliff,bumpScale:.21,vertexColors:true})
+ const meadow=load('minas-cinema/meadow.webp')
+ ground.onBeforeCompile=shader=>{
+  shader.uniforms.meadowMap={value:meadow}
+  shader.vertexShader='attribute vec2 climate; varying vec2 vClimate;\n'+shader.vertexShader.replace(
+   '#include <begin_vertex>', '#include <begin_vertex>\nvClimate=climate;')
+  shader.fragmentShader='uniform sampler2D meadowMap; varying vec2 vClimate;\n'+shader.fragmentShader.replace(
+   '#include <map_fragment>',`
+    vec3 rock=texture2D(map,vMapUv).rgb;
+    vec2 uv2=mat2(.27,-.32,.32,.27)*vMapUv;
+    vec3 face=texture2D(map,uv2).rgb;
+    vec3 grass=texture2D(meadowMap,uv2*.81).rgb;
+    float snow=smoothstep(.06,.78,vClimate.x+vClimate.x*(rock.r-.21)*1.26);
+    diffuseColor.rgb*=mix(mix(rock,face,.47),grass*vec3(.86,1.04,.73),vClimate.y);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.81,.89,1.)*(.92+.34*face.r),snow);
+   `)
+ }
+ mesh(terrain,ground,'townLandscape',false)
  const water=mat({color:0x204d50,roughness:.2,metalness:.27,side:T.DoubleSide})
  // Mix a fine roughness pattern with the sky reflections on the water.
  water.bumpMap=cliff;water.bumpScale=.057
@@ -137,8 +194,8 @@ export function rivendell(){
    'diffuseColor.a*=.07+1.6*texture2D(alphaMap,vAlphaMapUv).g;')
  }
  sheet('river',24,184,(u,w)=>{
-  const z=-10+155*w
-  return v(river(z)+30*(u-.5),.05+.054*sin(63*u+183*w)+.035*sin(69*u-280*w),z)
+  const z=-10+154*w
+  return v(river(z)+(1-smooth(w,.58,1)*.79)*30*(u-.5),.05+.054*sin(63*u+183*w)+.035*sin(69*u-280*w),z)
  },(u,w)=>[u*3,w*34])
  function cascade(x,z,y,width,end=0,drift=6){
   const n=Math.ceil(width*26)
@@ -172,7 +229,7 @@ export function rivendell(){
  }
  // Dark broken outcrops and white spray follow the river's bends.
  for(let i=0;i<1250;i++){
-  const z=rand()*141-12,r=.44+rand()*1.93
+  const z=rand()*122-12,r=.44+rand()*1.93
   const x=river(z)+(rand()<.5?-1:1)*(7+rand()*13)
   const h=level(x,z)
   if(h>12||abs(z-23)<2&&h>8)continue
@@ -180,14 +237,14 @@ export function rivendell(){
   if(h<1)put('gem',x,.12,z,r*1.17,.064,r*.83,0xacc7c2,rand())
  }
  for(let i=0;i<1100;i++){
-  const z=-7+138*rand()
+  const z=-7+110*rand()
   put('gem',river(z)+17*(rand()-.5),.105+rand()*.038,z,.014+.09*rand(),.014,.1+1.95*rand(),i%5?0x396665:0xcce2dc,.32*cos(z*.062))
  }
  for(let i=0;i<1250;i++){
   const x=rand()*244-122,z=rand()*184-114,h=level(x,z)
-  if(h<32||hypot(x,z)>137)continue
+  if(h<32||hypot(x,z)>137||x>93&&h>51)continue
   const r=1+rand()*5
-  put('crag',x,h-2,z,r,r*(1+rand()*3),r,.89>rand()?0xc4b9a2:0xbdb9b4,rand()*tau,.12,.19)
+  put('crag',x,h-2,z,r,r*(.5+rand()*1.14),r,.89>rand()?0xc4b9a2:0xbdb9b4,rand()*tau,.12,.19)
  }
  // A bay has paired ribs that split below the capital, then meet in a point.
  function arch(x,y,z,w,h,depth=0){
@@ -482,7 +539,8 @@ export function rivendell(){
  for(let i=0;i<1290;i++){
   const x=rand()*254-127,z=rand()*198-100
   const y=level(x,z)
-  if(hypot(x,z)>137||y>77||y<.8||abs(x)<68&&z<21&&z>-46||abs(x)<26&&z>27)continue
+  if(z>26&&x<0&&abs(x+.92*z)<18)continue
+  if(hypot(x,z)>137||y>52||y<.8||abs(x)<68&&z<21&&z>-46||abs(x)<26&&z>27)continue
   if(i%4===0)tree(x,y-.8,z,4+rand()*12,.34,autumn[i%5])
   else{
    const h=4+rand()*17

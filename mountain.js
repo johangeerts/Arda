@@ -13,13 +13,20 @@ export function mindolluin(x,z,noise,variation){
   Math.max(0,slope-20)*.77
  const escarpment=main*(1+edge*(.23*fold+.16*valley))+
    edge*(1.9*noise(x*5,z*3)+noise(x*12,z*5))
- const side=(1-blend(z,-54,16))*blend(r,48,119)*
-   (41+21*n+11*fold+4*noise(x*3,z))
- const knoll=blend(r,60,104)*(6.1+4.4*n+2.6*fold+.6*noise(x*3,z*3))*
+ // Mindolluin rises behind the citadel and joins a high, broken ridge
+ // to the west. There is no enclosing rim on the Pelennor side.
+ const side=(1-blend(z,-66,10))*blend(r,48,119)*
+   (32+15*n+10*fold+4*noise(x*3,z))
+ const knoll=blend(r,60,104)*(5.2+3.3*n+1.6*fold+.4*noise(x*3,z*3))*
    (1-blend(z,45,95)*(1-blend(Math.abs(x),10,41)))
- const far=blend(r,135,229)*(41+17*n+33*valley+13*fold)
  const saddle=blend(-z,8,17)*(1-blend(Math.abs(x),7,18))
- return Math.max(.095*n,knoll+far,side,Math.min(escarpment,39+saddle*9+Math.max(0,-z-15)*3.1))+Math.min(1,edge)*.6
+ const face=Math.min(escarpment,39+saddle*9+Math.max(0,-z-15)*3.1)
+ const axis=150+12*Math.sin(.024*x)+5*valley
+ const spine=Math.max(0,1-Math.abs(-z-axis)/104)
+ const outcrop=blend(-z,47,129)*(spine*(83+14*n+15*fold+18*valley)+14*spine**4)
+ const peak=face*(1-blend(-z,99,200))*(1-blend(Math.abs(x),43,135))
+ return Math.max(.095*n,knoll,side,outcrop,peak)+edge*.6
+
 }
 export function mountainSurface(mat){
  mat.onBeforeCompile=s=>{
@@ -41,14 +48,15 @@ export function mountainSurface(mat){
   vec3 strata=escarpment(vec3(-p.x,p.y,-p.z)*2.87,w);
   vec3 crag=(raw*.75+strata*.25)*(.4+strata.r*2.7);
   float steep=1.-smoothstep(.59,.9,rn.y);
-  float snow=smoothstep(87.,137.,rockPos.y+strata.r*19.)*smoothstep(.24,.91,rn.y);
+  float cap=smoothstep(65.,108.,rockPos.y+strata.r*20.-6.);
+  float snow=cap*smoothstep(.04,.77,rn.y+.31*(raw.r-.18)+.1*rn.z);
   vec2 g=rockPos.xz/19.;
   vec3 meadow=texture2D(grassMap,g).rgb*.77+texture2D(grassMap,g.yx*.37).rgb*.23;
   float road=1.-smoothstep(2.2,4.7,abs(rockPos.x-10.*sin(max(0.,rockPos.z-91.)*.045))+strata.b*2.);
   meadow=mix(meadow,vec3(.32,.259,.18)*(.42+strata.r*2.),road*smoothstep(85.,90.,rockPos.z));
   float high=smoothstep(12.,44.,rockPos.y);
   vec3 ground=mix(meadow,crag*vec3(.76,.8,.82),max(high,steep));
-  diffuseColor.rgb=mix(ground,vec3(.68,.75,.81)*(.54+raw.r*1.6),snow)*(.62+.48*vColor.r);
+  diffuseColor.rgb=mix(ground,vec3(.82,.89,.98)*(.85+raw.r*.51),snow)*(.62+.48*vColor.r);
   float relief=dot(ground,vec3(.33))*.38;
   `).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
    vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);

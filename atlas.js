@@ -60,9 +60,9 @@ function updateCamera(){
   const behind=T.MathUtils.smoothstep(-Math.cos(yaw),.13,.97)
   const pitch=modelID===8?T.MathUtils.lerp(tilt,Math.min(tilt,.335),behind*T.MathUtils.smoothstep(d,18,98)):tilt
   lens.position.set(x+d*Math.sin(pitch)*Math.sin(yaw),focus+d*Math.cos(pitch),z+d*Math.sin(pitch)*Math.cos(yaw))
-  if(modelID===2&&d<210){
+  if((modelID===2||modelID===8)&&d<340){
    const p=lens.position
-   p.y=Math.max(p.y,active.level(p.x,p.z)+1)
+   p.y=Math.max(p.y,active.level(p.x,p.z)+.68+1.32*T.MathUtils.smoothstep(d,16,70))
   }
   if(modelID===0&&d<160){
    const p=lens.position
@@ -73,7 +73,7 @@ function updateCamera(){
   lens.lookAt(x,focus,z);lens.updateProjectionMatrix();lens.updateMatrixWorld()
   const fog=model.scene.fog
   fog.near=integrated?Math.max(4,d-34)*active.scale:d+35
-  fog.far=integrated?(d+192+650*(1-blend))*active.scale:d+194
+  fog.far=integrated?(d+(modelID===2?390:modelID===8?320:192)+650*(1-blend))*active.scale:d+194
   return
  }
  if(!city){
@@ -149,7 +149,7 @@ const sceneFor=id=>scenery.find(site=>site.id===id)
 const embedded=id=>!!sceneFor(id)
 let active=inMapMinas
 const stops=()=>active.id===2?rivendellViews:active.id===0?shireViews:minasViews
-const overview=()=>active.id===2?valleyView:active.id===0?{z:2,focus:7.8,yaw:-.29,tilt:1.04}:{z:10,focus:34,yaw:-.48,tilt:1.31}
+const overview=()=>active.id===2?valleyView:active.id===0?{z:2,focus:7.8,yaw:-.29,tilt:1.04}:{z:10,focus:37,yaw:-.48,tilt:1.396}
 const selectScene=id=>{active=sceneFor(id);inner=id===2?valleyView.zoom:id===0?1.31:.95}
 const towns=sites.map(([name,x,y,s,type,note],id)=>({
  id,name,x,y,s,type,note,layer:0,eras:id===29?'0':id===28?'012':id===10||id===11||id===12||id===20?'12':id===17?'012':eras.map((e,i)=>e[3].includes(id)?i:'').join(''),
@@ -359,16 +359,20 @@ function approach(k){
 }
 function engage(k){
  const momentum=inertia, origin=towns[active.id]
- arrival={x:(x-origin.x)/active.scale,z:(z-origin.y)/active.scale,
-  focus:(focus-height(origin.x,origin.y)-.11)/active.scale,yaw,tilt}
+ const dx=(x-origin.x)/active.scale,dz=(z-origin.y)/active.scale
+ const c=Math.cos(active.bearing),s=Math.sin(active.bearing)
+ arrival={x:dx*c-dz*s,z:dx*s+dz*c,
+  focus:(focus-height(origin.x,origin.y)-.11)/active.scale,yaw:yaw-active.bearing,tilt}
  enter(active.id,true);inertia=momentum;approach(k);updateCamera()
 }
 function pullBack(k){
  const momentum=inertia
  leave()
  const site=towns[active.id]
- x=site.x+arrival.x*active.scale;z=site.y+arrival.z*active.scale
- yaw=arrival.yaw;tilt=arrival.tilt;focus=height(site.x,site.y)+.11+arrival.focus*active.scale
+ const c=Math.cos(active.bearing),s=Math.sin(active.bearing)
+ x=site.x+(arrival.x*c+arrival.z*s)*active.scale
+ z=site.y+(arrival.z*c-arrival.x*s)*active.scale
+ yaw=arrival.yaw+active.bearing;tilt=arrival.tilt;focus=height(site.x,site.y)+.11+arrival.focus*active.scale
  updateCamera()
  zoom=Math.max(1,k*modelScale()/active.scale*zoom/unit)
  inertia=momentum
@@ -380,7 +384,7 @@ function enter(id,continuous=false){
  if(embedded(id)){
   selectScene(id);fillStops()
   active.update(1)
-  if(!continuous)arrival={x:0,z:0,focus:0,yaw:0,tilt:.16}
+  if(!continuous)arrival={x:0,z:0,focus:0,yaw:-active.bearing,tilt:.16}
   world.fog=active.fog
   model={scene:world,points:active.points}
   active.sun.shadow.needsUpdate=true
