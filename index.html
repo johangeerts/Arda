@@ -1,0 +1,127 @@
+<!doctype html><html lang="nl"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="castle.svg"><title>Arda • Interactieve atlas</title>
+<style>
+@font-face{font-family:cin;src:url(font.woff2)}
+*{box-sizing:border-box}body{margin:0;background:#0b1c20;color:#fff4d9;font:15px system-ui;overflow:hidden}canvas,#pins,#veil,#path{position:fixed;inset:0;touch-action:none}canvas{cursor:grab}canvas:active{cursor:grabbing}#veil,#pins,#path{pointer-events:none}#veil{background:linear-gradient(#041011aa,transparent 23%,transparent 73%,#020b10a6),radial-gradient(ellipse,transparent 51%,#02090e66)}
+button,input{color:inherit;background:none;border:0;font:inherit;cursor:pointer}button,label{display:flex;align-items:center;justify-content:center;gap:10px}button:hover{color:#ffd078;background:#ddaf5725}
+i{display:inline-block;background:currentColor;width:21px;height:21px;mask:var(--i) center/contain no-repeat;flex:none}
+.panel{background:#0b1719f2;border:1px solid #bca07088;border-radius:12px;box-shadow:0 6px 24px #0006;backdrop-filter:blur(10px)}
+header,aside,footer,article,#layers,#guide{position:fixed}
+header{left:28px;top:24px;width:290px}h1{white-space:nowrap;font:25px cin;letter-spacing:1px;margin:0 0 15px;display:flex;align-items:center;gap:12px;text-shadow:0 2px 6px black}
+h1 svg{width:45px;color:#ffda8e}label{padding:12px 16px;color:#edcf94}input{width:100%;outline:none;cursor:text;color:white}input::placeholder{color:#ddd9cd}#results{max-height:46vh;overflow:auto;margin-top:5px}#results:empty{display:none}#results button,#layers button{width:100%;padding:12px;justify-content:flex-start}
+aside{right:25px;top:24px;display:grid;gap:12px}aside button{width:46px;height:46px;border-radius:11px}aside .panel button+button{border-top:1px solid #ffffff30}#layers{right:85px;top:24px;padding:6px}
+footer{bottom:25px;left:50%;transform:translateX(-50%);display:flex;padding:5px;max-width:96vw}footer button{padding:11px 20px;white-space:nowrap;border-radius:8px;font:16px cin;flex-direction:column;gap:4px}small{font:600 10px system-ui;color:#e3c18a;text-transform:uppercase;letter-spacing:2px}.on{background:linear-gradient(120deg,#efd39b,#c69c58)!important;color:#201809!important}.on small{color:#58411e}
+.pin,.region{position:absolute;transform:translate(-50%,-20px);white-space:nowrap;font:17px cin;text-shadow:0 2px 4px #000,0 0 7px black,0 1px 2px black;flex-direction:column;padding:0;gap:4px;pointer-events:auto}
+.pin i{width:40px;height:40px;mask:none;background:#0d1d1cf5;border:1.6px solid #f5cd7f;border-radius:50%;box-shadow:0 3px 7px #0009,inset 0 0 0 3px #162522,inset 0 0 0 4px #af956577;display:grid;place-items:center;color:#ffda8e}
+.pin i:before{content:'';background:currentColor;width:21px;height:21px;mask:var(--i) center/contain no-repeat}.pin:hover{background:none;z-index:5}.pin:hover i,.active i{background:#ffd48b;color:#151c18;box-shadow:0 0 20px #ffcc77}
+.region{pointer-events:none;letter-spacing:.35em;color:#ffefceb8;font-size:clamp(13px,1.55vw,28px);transform:translate(-50%,-50%);text-transform:uppercase}
+article{left:26px;bottom:120px;padding:20px;width:min(315px,92vw)}h2{font:24px cin;margin:6px 0}p{line-height:1.55;color:#ddd9cd}#close{float:right}#visit{padding:11px;border-radius:7px;width:100%}#guide{bottom:30px;left:25px;padding:12px;color:#f4d296}
+[hidden]{display:none!important}
+@media(max-width:950px){#guide{bottom:110px}footer button{font:13px cin;padding:9px;white-space:normal}small{font-size:9px;letter-spacing:1px}.pin{font-size:13px}header{left:12px;top:12px;width:220px}h1{font-size:18px;margin-bottom:6px}aside{right:10px;top:12px}article{left:10px;bottom:105px}#layers{right:65px}#guide span{display:none}}
+@media(max-width:700px){footer{width:96vw;bottom:12px;display:grid;grid-template-columns:repeat(3,1fr)}footer button{padding:9px 1px;font-size:12px}footer small{letter-spacing:0;font-size:9px}#guide{bottom:83px}article{bottom:84px}aside button{width:39px;height:39px}}
+
+body,.pin{touch-action:none;overscroll-behavior:none}
+#street{position:fixed;bottom:26px;right:24px;padding:5px 15px 5px 5px}
+#street img{width:76px;height:53px;object-fit:cover;border-radius:8px}
+#view{position:fixed;inset:0;overflow:hidden;background:#071113;touch-action:none}
+#view img{width:100%;height:100%;object-fit:contain;pointer-events:none}
+#back{position:absolute;top:15px;left:15px;padding:12px}
+#caption{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);white-space:nowrap;padding:10px;font:16px cin}
+@media(max-width:1100px){#guide{bottom:112px}#guide span{display:none}}
+@media(max-width:760px){footer{grid-template-columns:repeat(4,1fr);width:98vw;display:grid;bottom:8px}footer button{padding:7px 1px;font-size:11px;white-space:normal}footer small{font-size:8px;letter-spacing:0}#street{right:10px;bottom:13px;font-size:13px}#guide{bottom:90px;left:10px}body.city #guide{bottom:15px;font-size:12px}#street img{width:46px;height:37px}}
+
+.special i{border:2px solid #ffdc93;box-shadow:0 0 0 4px #fbc36250,0 0 18px #ffa72b99}
+.special:after{content:'✦';position:absolute;top:-7px;left:calc(50% + 13px);color:#ffdc93;font-size:17px}
+#street{padding:12px 15px;bottom:30px}
+.scenePreview{display:block;width:100%;height:125px;object-fit:cover;border-radius:7px;margin-bottom:12px;cursor:pointer}
+article{max-height:70dvh;overflow:auto;touch-action:pan-y}
+.immersive aside>button:first-child,.immersive header label,.immersive #results{display:none}
+.immersive #veil{background:linear-gradient(#04101177,transparent 17%,transparent 80%,#020b1077)}
+@media(max-width:760px){#street{bottom:15px;padding:10px;font-size:12px}.scenePreview{height:92px}}
+body.arda .region{color:#ffeac4}
+.compact .pin{font-size:0;transform:translate(-50%,-13px)}
+.compact .pin i{width:26px;height:26px}
+.compact .pin i:before{width:15px;height:15px}
+.compact.arda .region{font-size:10px;letter-spacing:1px}
+.compact.arda .pin{font-size:10px}
+.compact.arda .pin:nth-last-child(2){padding-left:45px}
+.compact.arda .pin:nth-last-child(2) i{margin-left:-45px}
+.compact.arda .pin:last-child{padding-right:45px}
+.compact.arda .pin:last-child i{margin-right:-45px}
+@media(max-width:600px){.compact aside{grid-template-columns:repeat(4,auto);top:auto;bottom:19%;gap:6px}.compact aside .panel:has(button){display:flex}.compact aside .panel button+button{border-top:none}.compact #guide{bottom:19%;height:41px}.compact.arda #guide{font-size:0;gap:0}.compact #layers{top:105px;right:12px}}
+@media(max-height:520px){header label{display:none}header h1{font-size:17px}header{top:4px}footer{bottom:3px}aside{top:4px;gap:3px}#guide{bottom:80px}}
+@media(min-width:761px) and (min-height:521px){.arda header{top:12px}.arda h1{margin-bottom:4px}.arda #guide{bottom:18px}.arda footer{bottom:12px}}
+.arda #veil{background:linear-gradient(#02132455,transparent 16%,transparent 86%,#02132466)}.arda .region{font-weight:bold}.arda .pin{color:white}.arda .pin i{background:#10232d}.arda .pin{filter:drop-shadow(0 1px 3px black)}
+
+#results{touch-action:pan-y;overscroll-behavior:contain}
+#results button{font-size:14px;text-align:left}
+#layers{min-width:215px;max-height:68dvh;overflow:auto;touch-action:pan-y}
+.pin{font-size:15px}
+.pin.kind1 i,.pin.kind2 i,.pin.kind3 i{width:28px;height:28px;border-color:currentColor}
+.pin.kind1 i{color:#e0e9fa}.pin.kind2 i{color:#7ee6d7}.pin.kind3 i{color:#ff997d}
+.pin.kind1,.pin.kind2,.pin.kind3{font-size:13px;transform:translate(-50%,-14px)}
+.pin.kind4,.compact .pin.kind4{transform:translate(-50%,-50%);color:#fff3d4;font:15px cin;letter-spacing:3px;text-transform:uppercase}
+.pin.kind4 i{display:none}
+.pin.dot{transform:translate(-50%,-50%);padding:4px}
+.pin.dot span{display:none}
+.pin.dot i{width:21px;height:21px;border-width:1px}
+.pin.dot i:before{width:13px;height:13px}
+.pin.active{z-index:4}
+.pin.active i{color:#112128}
+.compact .pin.active{font-size:13px}
+.compact .pin.kind4{font-size:11px;letter-spacing:1px}
+.journey{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
+.extra{padding:10px;width:100%;margin-top:5px}
+article{max-height:calc(100dvh - 150px);z-index:4;touch-action:pan-y}
+.scenePreview{height:142px}
+footer button{white-space:normal}
+@media(min-width:761px) and (max-width:1050px){footer button{font-size:13px;padding:10px 12px}}
+@media(max-width:760px){.scenePreview{height:112px}footer button{font-size:10px}}
+@media(max-height:520px){header label{display:flex}article{bottom:8px;max-height:95dvh}}
+.pin.local{font:13px cin}.pin.local i{width:28px;height:28px;background:#1a282ac9}.pin.local i:before{width:15px;height:15px}#results button{font-family:system-ui}
+#modelTools{position:fixed;bottom:28px;right:26px;padding:5px;display:flex;gap:3px}
+#modelTools button{padding:9px;font-size:13px;border-radius:6px}
+.city header label,.city #results{display:none}
+.city #veil{background:linear-gradient(#0b13216e,transparent 16%,transparent 85%,#08121c70)}
+.city #guide{bottom:28px}
+@media(max-width:780px){#modelTools{bottom:10px;right:10px}#modelTools button{font-size:12px;padding:7px}.city #guide{bottom:66px}}
+#cityStops{position:fixed;top:24px;left:50%;transform:translateX(-50%);padding:4px;display:flex;gap:3px;white-space:nowrap}
+#cityStops button{padding:9px 13px;border-radius:7px;font:14px cin}
+@media(max-width:750px){
+ #cityStops{top:64px;max-width:95vw}
+ #cityStops button{padding:7px 10px;font-size:12px}
+}
+#filmStatus{position:fixed;top:118px;left:50%;transform:translateX(-50%);padding:10px 16px;text-align:center;max-width:85vw}
+.cinematic #modelLabels,.cinematic #daylight,.cinematic #pins, .cinematic aside>button[title="Draai"] {display:none}
+.cinematic #modelTools{z-index:5}
+.cinematic #veil{background:linear-gradient(#0b132178,transparent 17%,transparent 80%,#08121c6e)}
+#cityStops button[aria-current="true"]{color:#ffdc95;background:#c7ae5d36}
+@media(max-width:440px){
+ #cityStops{top:82px;justify-content:center;flex-wrap:wrap;width:max-content}
+ #cityStops button{padding:7px 8px;font-size:11px}
+ #filmStatus{top:145px}
+}
+.city aside{top:50%;transform:translateY(-50%)}
+.city #guide{max-width:48vw}
+@media(max-width:780px){
+ body.city #guide{bottom:68px;left:10px;padding:8px 10px;max-width:85vw}
+ .city #modelTools{max-width:calc(100vw - 16px);right:8px;white-space:nowrap;overflow-x:auto}
+ .city #modelTools button{font-size:clamp(10px,3.2vw,13px);padding:8px 5px}
+ .city #cityStops{top:58px}
+}
+@media(max-width:1020px){
+ .city #cityStops{top:60px;max-width:96vw;flex-wrap:wrap;justify-content:center;width:max-content}
+ .city #cityStops button{font-size:12px;padding:7px}
+}
+@media(max-height:500px){
+ .city #cityStops{top:10px;max-width:74vw}
+ .city h1{visibility:hidden}
+}
+</style>
+<body><canvas></canvas><div id=veil></div><svg id=path width="100%" height="100%"></svg><div id=pins></div>
+<header><h1><svg viewBox="0 0 60 60" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 47L24 12 33 29 40 19 57 47 38 32 41 42 23 25 18 37 19 29Z M12 49L30 54 48 49M30 2V12M25 7H35"/><circle cx="30" cy="31" r="26" stroke-dasharray="35 90 38"/></svg>Arda</h1><label class=panel><i style="--i:url(search.svg)"></i><input id=q placeholder="Zoek plaats, berg of gebeurtenis…" autocomplete=off></label><div class=panel id=results></div></header>
+<aside></aside><div id=layers class=panel hidden></div><button id=guide class=panel></button><footer class=panel></footer><article class=panel hidden></article>
+<button id="street" class="panel" hidden></button>
+<div class="panel" id="modelTools" hidden><button id="cinema" hidden>Filmbeeld</button><button id="modelLabels">Toon namen</button><button id="daylight">Draai zon</button><button id="modelReset">Overzicht</button></div>
+<nav id="cityStops" class="panel" aria-label="Kijkpunten in Minas Tirith" hidden></nav>
+<div id="filmStatus" role="status" class="panel" hidden></div>
+<script type=module src="atlas.js"></script>
