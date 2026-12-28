@@ -3,19 +3,34 @@ import {crowd} from './citizens.js'
 
 const {sin,cos,PI,exp,hypot}=Math,tau=PI*2
 const smooth=T.MathUtils.smoothstep
-const river=x=>26+3.4*sin(x*.053)+1.2*sin(x*.127)
+// The Water rises among the wooded western folds, passes under Stone Bridge
+// and widens below Bywater before meeting the blue line on the atlas.
+function river(x){
+ const through=26+3.4*sin(x*.053)+1.2*sin(x*.127)
+ if(x<0)return through-33*smooth(-x,66,92)-46*smooth(-x,99,144)
+ const bend=through+35*smooth(x,63,85)+44*smooth(x,85,103)+29*smooth(x,102,124)
+ return T.MathUtils.lerp(bend,134,smooth(x,116,128))
+}
+const breadth=x=>1+.96*smooth(x,44,58)*(1-smooth(x,61,73))
+ +.48*smooth(x,71,82)*(1-smooth(x,107,130))-.43*smooth(-x,81,143)
 // The Hill is one south-facing slope. Its contour continues behind the
 // gardens and across the gaps between neighbouring frontages.
 function pasture(x,z){
- const bank=Math.abs(z-river(x)),r=hypot(x,z)
+ const bank=Math.abs(z-river(x))/breadth(x)
+ const spring=smooth(-x,123,150)
  const hill=9.6*exp(-((x/28)**2+((z+44)/30)**2))
  const flanks=4.3*exp(-(((x+44)/19)**2+((z+11)/32)**2))+4.6*exp(-(((x-47)/25)**2+((z+10)/36)**2))
- const fields=(12+5*sin(x*.071+z*.047)+4*cos(z*.083-x*.061)+5*sin(x*.119)*cos(z*.057))*smooth(r,55,142)
+ const fold=z+9*sin(x*.034)+4*sin(.054*x+.037*z)
+ const fields=(10+4.3*sin(.039*x+.065*fold)+3.6*cos(.066*x-.041*z)+
+  2.8*cos(.097*fold-.021*x)+1.2*sin(.11*x+.078*z))*smooth(hypot(.92*x,z),53,137)
  const humps=.38*sin(x*.24)*cos(z*.2)+.55*sin(x*.085-z*.114)
  const rise=15.8*smooth(22-z,0,85)*(1-smooth(-z,54,93))*(1-smooth(Math.abs(x),49,88))
  const south=5.1*(smooth(-x,8,26)+smooth(x,28,40))*(1-smooth(Math.abs(x),53,74))
   *smooth(z,25,32)*(1-smooth(z,32,47))
- return -1.42+smooth(bank,3.8,7.2)*(2.37+hill+flanks+rise+south+fields*smooth(bank,5,39)+smooth(bank,9,23)*humps)
+ const meadow=2.37+hill+flanks+rise+south+fields*smooth(bank,5,39)+smooth(bank,9,23)*humps
+ const land=-1.42+spring*(2.5+fields)+(1-spring)*smooth(bank,3.8,7.2)*meadow
+ // Flatten the riverbed into the atlas beyond the confluence.
+ return T.MathUtils.lerp(land,1+fields,smooth(x,132,161))
 }
 // Each address has its own frontage, door offset, radius, paint, wall,
 // eave shape, garden, and independently placed round or casement windows.
@@ -245,13 +260,21 @@ export function hobbiton(){
    coords.push(x,y,z);uvs.push(x/9,(z-.57*y)/9)
    const patch=.5+.3*sin(x*.18+cos(z*.14))+.2*sin(z*.23+x*.13)
    hue.setHex(0x8dbd65).lerp(straw,patch).multiplyScalar(.96+.047*sin(x*2.9+z*2.4))
+   const hedgerow=x+7*sin(z*.058)+.35*z
+   const fieldTint=.5+.24*sin(.074*z+.017*x)+.26*cos(.112*hedgerow)
+   hue.multiplyScalar(1-.12*smooth(y,2,14))
+   hue.lerp(straw,.49*fieldTint*smooth(Math.abs(hedgerow),48,100))
    if(y<.45)hue.lerp(mud,.7)
    colors.push(hue.r,hue.g,hue.b)
   }
   let prev=-240
+  // Carry the dense samples used under the bridge around the bends as
+  // well. Keep the two outside boundaries fixed on the world terrain.
+  const shift=Math.abs(x)<=68?0:river(x)-26
   function span(end,n){
    for(let j=0;j<n;j++){
-    const z=prev+(end-prev)*j/n
+    const t=prev+(end-prev)*j/n
+    const z=t+shift*(t<10?(240+t)/250:t>42?(240-t)/198:1)
     vertex(z,level(x,z))
    }
    prev=end
@@ -259,6 +282,11 @@ export function hobbiton(){
   span(-86,53)
   span(-52,35)
   for(const [i,street] of streets.entries()){
+   if(Math.abs(x)>68){
+    span(street-1,[31,47,45,87][i])
+    span(street+.28,12)
+    continue
+   }
    const cut=section(x,street),z=cut?.cutZ??street
    const blend=cut?.blend??0
    span(z-1,[31,47,45,87][i])
@@ -293,30 +321,33 @@ export function hobbiton(){
   s.fragmentShader='uniform sampler2D sward;\n'+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
   vec2 slopeUV=vMapUv*1.78;
   vec3 turf=textureGrad(sward,fract(slopeUV)*.48+vec2(.01,.51),.48*dFdx(slopeUV),.48*dFdy(slopeUV)).rgb;
-  diffuseColor.rgb=diffuseColor.rgb*.91+turf*.84;
+  vec3 broad=texture2D(map,vMapUv*.219+vec2(.21,.57)).rgb;
+  diffuseColor.rgb=(diffuseColor.rgb*.91+turf*.79)*vec3(.82,.99,.67)*(.78+.85*broad.g);
   `)
  }
  mesh(field,meadow,'townLandscape')
- sheet('stream',14,350,(u,t)=>{
-  const x=t*310-155
-  return v(x,.038*sin(x*3+u*5)+.011*cos(x+u*16),river(x)+13*(u-.5))
+ const channel=longitudes.filter(x=>x>=-146&&x<=142)
+ sheet('stream',14,channel.length-1,(u,t)=>{
+  const x=channel[Math.round(t*(channel.length-1))]
+  return v(x,.038*sin(x*3+u*5)+.011*cos(x+u*16),river(x)+13*breadth(x)*(u-.5))
  },(u,t)=>[u*2,t*49])
  const roadSamples=[]
- function walk(coords,width){
+ function walk(coords,width,taperEnds=0){
   const path=new T.CatmullRomCurve3(coords.map(([x,z])=>ground(x,z)))
   const n=Math.ceil(path.getLength()/.35)
   sheet('path',6,n,(u,t)=>{
    const p=path.getPoint(t),d=path.getTangent(t)
    if(u===0)roadSamples.push([p.x,p.z,width*.53+.62])
-   const off=width*(u-.5)*(.96+.076*sin(t*34)+.046*sin(t*79))
+   const taper=(taperEnds===2?smooth(t,0,.14):1)*(taperEnds?1-smooth(t,.84,1):1)
+   const off=taper*width*(u-.5)*(.96+.076*sin(t*34)+.046*sin(t*79))
    return ground(p.x+d.z*off,p.z-d.x*off,.08+.025*sin(PI*u))
   },(u,t)=>[u*width*.54,t*n*.173])
  }
  walk([[0,-29.54],[.7,-27.8],[4,-23],[5,-17],[3,-12],[0,-4],[0,2],[1,11],[0,18]],2.46)
- walk([[-57,-10],[-40,-6],[-24,-10],[-9,-12],[3,-12],[17,-10],[34,-10],[56,-5]],2.1)
- walk([[-61,13],[-38,8],[-15,8],[0,14],[18,10],[39,9],[64,14]],2.36)
- walk([[0,34],[1,40],[-3,54],[2,67],[15,80]],3.1)
- walk([[-55,46],[-42,45],[-26,43],[-19,41],[1,38],[16,38],[28,38],[47,50]],2.61)
+ walk([[-67,10],[-62,4],[-57,-10],[-40,-6],[-24,-10],[-9,-12],[3,-12],[17,-10],[34,-10],[56,-5],[68,-9],[80,-24],[98,-27]],2.1,2)
+ walk([[-68,8],[-62,12],[-38,8],[-15,8],[0,14],[18,10],[39,9],[65,10],[74,4],[80,-24]],2.36,2)
+ walk([[0,34],[1,40],[-3,54],[2,67],[15,80],[21,99],[13,119]],3.1,1)
+ walk([[-94,31],[-76,44],[-55,46],[-42,45],[-26,43],[-19,41],[1,38],[16,38],[28,38],[47,50],[55,71],[41,84],[25,88],[16,85]],2.61,2)
  function tree(x,y,z,h,spread=.38){
   const crown=v(x+.11*h,y+h*.52,z)
   stick(v(x,y-.45,z),crown,h*.062,0x51412e)
@@ -695,7 +726,7 @@ export function hobbiton(){
  }
  for(const s of [-1,1])for(let i=0;i<29;i++){
   const a=PI*(i+.5)/29
-  put('stone',s*2.08,3.05*sin(a)-.45,26+5.04*cos(a),.33,.5,.61,0xf6e6c6,0,Math.atan2(5.04*cos(a),3.05*sin(a)))
+  put('stone',s*2.08,3.05*sin(a)-.45,26+5.04*cos(a),.33,.5,.61,0xf6e6c6,0,Math.atan2(3.05*cos(a),5.04*sin(a)))
  }
  for(let i=0;i<3;i++)hob([3,0,4][i],i%2?.55:-.39,23+i*2.19,i===2?3.5:.38,.96,bridgeY(23+i*2.19))
  // The Party Tree, bunting, suspended lanterns and outdoor supper tables.
@@ -737,15 +768,43 @@ export function hobbiton(){
   fence([[s*3.1,17],[s*7,16],[s*8.15,12]],1.7,1.03)
   fence([[s*2.43,41],[s*3.87,49],[s*4.86,60]],2.34,1)
   for(let i=0;i<205;i++){
-   const x=(rand()-.5)*147,z=river(x)+s*(6.34+rand()*2.2)
+   const x=(rand()-.5)*147,z=river(x)+s*(6.34*breadth(x)+rand()*2.2)
    if(Math.abs(x)<3||x<-8&&x>-24&&s===-1||x>4&&x<28&&s>0)continue
    if(!roadSamples.some(([u,v,r])=>(x-u)**2+(z-v)**2<r*r))bush(x,level(x,z),z,.46+rand()*.82,i%4===0)
   }
  }
- for(let i=0;i<485;i++){
-  const a=rand()*tau,r=56+rand()*97,x=r*cos(a),z=r*sin(a)
-  if(Math.abs(z-river(x))<8||Math.abs(x)<7&&z>42||plots.some(([u,w])=>Math.abs(x-u)<9&&z>w-2&&z<w+16))continue
-  tree(x,level(x,z)-.23,z,3+rand()*8.1)
+ // Copse edges follow the contours. Leave open paddocks on the sunny
+ // side and trees along the headwaters, rather than a ring around town.
+ function clear(x,z){
+  return Math.abs(z-river(x))>7.5*breadth(x)&&
+   !plots.some(([u,w])=>Math.abs(x-u)<9&&z>w-2&&z<w+16)&&
+   !roadSamples.some(([u,w,r])=>(x-u)**2+(z-w)**2<(r+1.6)**2)
+ }
+ for(const [u,w,rx,rz,count] of [
+  [-91,-47,34,26,61],[-118,-26,24,33,48],[-43,-62,29,25,34],
+  [11,-116,41,21,35],[35,-43,18,12,11],[106,-51,36,47,38],
+  [-93,41,28,21,30],[-43,83,37,29,44],[47,112,37,22,33],[98,20,18,32,28],[-37,112,29,22,22],[6,70,21,17,14],[-60,-24,14,28,9]
+ ]){
+  for(let i=0;i<count;i++){
+   const x=u+(rand()+rand()-1)*rx,z=w+(rand()+rand()-1)*rz
+   if(clear(x,z))tree(x,level(x,z)-.23,z,3+rand()*8.1)
+  }
+ }
+ for(const side of [-1,1])for(let i=0;i<68;i++){
+  const x=(i%2?1:-1)*(57+rand()*76)
+  const z=river(x)+side*(breadth(x)*7.5+rand()*7)
+  if(!clear(x,z))continue
+  if(rand()<.43)tree(x,level(x,z)-.16,z,4+rand()*5.6)
+  else bush(x,level(x,z),z,1+rand()*1.7,false)
+ }
+ // Narrow hedges divide the pasture, with gaps at the lanes.
+ for(const [a,b,c,d] of [[-51,55,-86,89],[-29,48,-34,81],[6,55,46,68],
+  [34,98,63,70],[-57,-33,-19,-60],[40,-36,85,-81],[71,-30,112,-8]]){
+  const n=Math.ceil(hypot(c-a,d-b)/1.4)
+  for(let i=0;i<=n;i++){
+   const t=i/n,x=a+(c-a)*t+1.1*sin(t*9),z=b+(d-b)*t+sin(t*12)
+   if(clear(x,z))bush(x,level(x,z),z,1.1+rand()*.58,false)
+  }
  }
  for(const [x,z] of [[-17,-30],[12,-24],[41,-17],[-39,1],[40,-4],[8,6],[-23,3],[-25,12],[38,16],[9,14],[-8,37],[31,43],[46,10],[-53,9],[57,8],[6,46]])tree(x,level(x,z),z,6+rand()*4)
  for(let i=0;i<94;i++){
@@ -757,7 +816,7 @@ export function hobbiton(){
  for(const side of [-1,1])for(let i=0;i<88;i++){
   const x=rand()*120-60
   if(Math.abs(x)<3||side<0&&x>-22&&x<-10)continue
-  const z=river(x)+side*(5.32+rand()*.65)
+  const z=river(x)+side*breadth(x)*(5.32+rand()*.65)
   const family=.38+rand()*.69
   for(let k=0;k<11;k++){
    const height=family*(.54+rand()*.66)
@@ -770,9 +829,13 @@ export function hobbiton(){
  // The environment map supplies the sky reflection on the rippled stream.
  const stream=mat({color:0x336660,roughness:.16,metalness:.27,side:T.DoubleSide})
  stream.onBeforeCompile=s=>{
-  s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-   vec3 p=vViewPosition;
-   normal=normalize(normal+vec3(.039*sin(p.x*7.+sin(p.y*4.)),.021*cos(p.z*8.),.034*cos(p.y*11.+sin(p.x))));
+  s.vertexShader='varying vec2 waterXZ;\n'+s.vertexShader.replace(
+   '#include <begin_vertex>','#include <begin_vertex>\nwaterXZ=position.xz;')
+  s.fragmentShader='varying vec2 waterXZ;\n'+s.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+   vec2 p=waterXZ;
+   vec2 ripple=vec2(sin(p.x*4.+p.y*6.+1.8*cos(p.y*3.)),cos(p.y*8.-p.x*2.+sin(p.x*5.)));
+   ripple+=.57*vec2(cos(p.x*15.+p.y*7.),sin(p.y*13.+p.x*9.));
+   normal=normalize(normal+mat3(viewMatrix)*vec3(.047*ripple.x,0.,.037*ripple.y));
   `)
  }
  const path=mat({color:0xd9bf94,side:T.DoubleSide,roughness:1})
@@ -781,10 +844,10 @@ export function hobbiton(){
   s.vertexShader='attribute float roadU;varying float lateral;varying vec2 trail;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntrail=uv;lateral=roadU;')
   s.fragmentShader='uniform sampler2D gravel;varying float lateral;varying vec2 trail;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
   vec3 c=textureGrad(gravel,.48*fract(trail)+.51,.48*dFdx(trail),.48*dFdy(trail)).rgb;
-  float fringe=smoothstep(.72,1.,abs(lateral*2.-1.));
+  float fringe=smoothstep(.54,.99,abs(lateral*2.-1.));
   float wear=textureGrad(gravel,.48*fract(trail*1.9)+vec2(.01,.51),.91*dFdx(trail),.91*dFdy(trail)).g;
-  diffuseColor.rgb=mix(diffuseColor.rgb*(.28+1.24*c.r),vec3(.26,.31,.069)*(.45+wear*2.),fringe);
-  if(fringe>.71+wear)discard;`)
+  diffuseColor.rgb=mix(diffuseColor.rgb*(.19+1.05*c.r),vec3(.14,.21,.038)*(.49+wear*1.3),fringe);
+  if(fringe>.58+wear*.51)discard;`)
  }
  for(const [tag,b] of Object.entries(sheets)){
   const g=new T.BufferGeometry()

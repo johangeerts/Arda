@@ -17,7 +17,9 @@ export function ground(scene,refresh){
   float gulley=abs(r.x-.6-1.8*sin(r.y*.207-1.)+56.7*smoothstep(8.1,42.9,r.y));
   float floorMask=max(gulley,abs(r.y-16.)*.48);
   transformed.y-=valley*8.*(1.-smoothstep(11.,16.,floorMask));
-  transformed.y-=shire*16.*(1.-smoothstep(27.,48.,distance(position.xz,vec2(-76.,-245.))));
+  vec2 downs=position.xz-vec2(-76.,-245.);
+  float dale=max(abs(downs.x+2.5*sin(downs.y*.2)),abs(downs.y+2.*sin(downs.x*.29)));
+  transformed.y-=shire*1.35*(1.-smoothstep(34.,45.,dale));
   vec2 field=position.xz-vec2(143.,-74.);
   float contour=max(abs(field.y+1.8*sin(field.x*.19)),abs(field.x-2.*sin(.24*field.y)));
   transformed.y-=lower*10.*(1.-smoothstep(21.,39.,contour));

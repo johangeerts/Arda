@@ -9,7 +9,7 @@ import {ground} from '../terrain.js'
 T.TextureLoader.prototype.load=()=>new T.Texture()
 const world=new T.Scene()
 ground(world,()=>{})
-for(const id of [2,8]){
+for(const id of [0,2,8]){
  const region=new MapCity(world,sites[id],id)
  region.update(1)
  world.updateMatrixWorld()
@@ -33,6 +33,29 @@ for(const id of [2,8]){
   assert(Math.abs(point.x-1536*atlasEdge.getX(i))<.001)
   assert(Math.abs(point.z-1024*(1-atlasEdge.getY(i)))<.001)
   maxY=Math.max(maxY,y)
+ }
+ if(id===0){
+  // The head of the stream must be hidden in the slope. Check the bed
+  // under the bridge and through both bends, then the atlas at the outlet.
+  const stream=region.group.children.find(m=>m.userData.stream)
+  const {position:p,atlasEdge:edge,uv}=stream.geometry.attributes
+  let bridge=false
+  for(let i=0;i<p.count;i++){
+   point.fromBufferAttribute(p,i)
+   const {x,y,z}=point
+   if(x===0&&uv.getX(i)===1){
+    assert.equal(z,26)
+    assert.equal(edge.getZ(i),0)
+    bridge=true
+   }
+   if(x===p.getX(0))assert(region.level(x,z)>y)
+   if(x===p.getX(p.count-1))assert.equal(edge.getZ(i),1)
+   if(uv.getX(i)===1&&x>=-120&&x<=125)assert(region.level(x,z)<y)
+   point.applyMatrix4(region.group.matrixWorld)
+   assert(Math.abs(point.x-1536*edge.getX(i))<.001)
+   assert(Math.abs(point.z-1024*(1-edge.getY(i)))<.001)
+  }
+  assert(bridge)
  }
  if(id===2)assert(snow>1000)
  if(id===8){

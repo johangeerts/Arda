@@ -64,7 +64,7 @@ function updateCamera(){
    const p=lens.position
    p.y=Math.max(p.y,active.level(p.x,p.z)+.68+1.32*T.MathUtils.smoothstep(d,16,70))
   }
-  if(modelID===0&&d<160){
+  if(modelID===0&&d<310){
    const p=lens.position
    const ground=orbitFloor(p.x,p.z)+.68
    const lift=Math.max(0,ground-p.y)
@@ -73,7 +73,7 @@ function updateCamera(){
   lens.lookAt(x,focus,z);lens.updateProjectionMatrix();lens.updateMatrixWorld()
   const fog=model.scene.fog
   fog.near=integrated?Math.max(4,d-34)*active.scale:d+35
-  fog.far=integrated?(d+(modelID===2?390:modelID===8?320:192)+650*(1-blend))*active.scale:d+194
+  fog.far=integrated?(d+(modelID===2?390:modelID===8?320:285)+650*(1-blend))*active.scale:d+194
   return
  }
  if(!city){
@@ -149,7 +149,7 @@ const sceneFor=id=>scenery.find(site=>site.id===id)
 const embedded=id=>!!sceneFor(id)
 let active=inMapMinas
 const stops=()=>active.id===2?rivendellViews:active.id===0?shireViews:minasViews
-const overview=()=>active.id===2?valleyView:active.id===0?{z:2,focus:7.8,yaw:-.29,tilt:1.04}:{z:10,focus:37,yaw:-.48,tilt:1.396}
+const overview=()=>active.id===2?valleyView:active.id===0?{z:2,focus:8.6,yaw:-.29,tilt:1.05+.055*T.MathUtils.smoothstep(innerWidth/innerHeight,.55,1)}:{z:10,focus:37,yaw:-.48,tilt:1.396}
 const selectScene=id=>{active=sceneFor(id);inner=id===2?valleyView.zoom:id===0?1.31:.95}
 const towns=sites.map(([name,x,y,s,type,note],id)=>({
  id,name,x,y,s,type,note,layer:0,eras:id===29?'0':id===28?'012':id===10||id===11||id===12||id===20?'12':id===17?'012':eras.map((e,i)=>e[3].includes(id)?i:'').join(''),
